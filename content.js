@@ -18,7 +18,8 @@
   let settings = {
     autoPunct: true,
     highlight: true,
-    collapsed: false
+    collapsed: false,
+    engine: 'web'
   };
 
   let recognition = null;
@@ -540,8 +541,22 @@
   }
 
   // ─── Load Settings & Init ─────────────────────────────────────
-  chrome.storage.local.get({ theme: 'dark', autoPunct: true, highlight: true, collapsed: false, customColors: null }, (s) => {
-    settings = s;
+  const isBraveEnv = !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
+  chrome.storage.local.get({
+    theme: 'dark', autoPunct: true, highlight: true, collapsed: false,
+    engine: null, engineManual: false, geminiApiKey: '', groqApiKey: '', customColors: null
+  }, (s) => {
+    const preferredEngine = isBraveEnv && !s.engineManual
+      ? (s.geminiApiKey ? 'gemini' : s.groqApiKey ? 'groq' : 'gemini')
+      : (s.engine || (isBraveEnv ? 'gemini' : 'web'));
+    settings = {
+      theme: s.theme,
+      autoPunct: s.autoPunct,
+      highlight: s.highlight,
+      collapsed: s.collapsed,
+      engine: preferredEngine,
+      customColors: s.customColors
+    };
     applyTheme(s.theme, s.customColors);
     setLang(currentLang);
     if (s.collapsed) {
@@ -661,13 +676,137 @@
       // editors like Facebook's while preserving internal state and cursor position.
       document.execCommand('insertText', false, text);
     } else {
-      const s = target.selectionStart ?? target.value.length;
-      // Use execCommand for textarea/input as well if possible, 
-      // but manual slice is safe there since it's just a raw value.
-      target.value = target.value.slice(0, s) + text + target.value.slice(s);
-      target.selectionStart = target.selectionEnd = s + text.length;
-      target.dispatchEvent(new Event('input', { bubbles: true }));
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? start;
+      const nextValue = target.value.slice(0, start) + text + target.value.slice(end);
+      const prototype = target.tagName === 'TEXTAREA'
+        ? HTMLTextAreaElement.prototype
+        : HTMLInputElement.prototype;
+      const valueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+      if (valueSetter) valueSetter.call(target, nextValue);
+      else target.value = nextValue;
+      target.setSelectionRange(start + text.length, start + text.length);
+      target.dispatchEvent(new InputEvent('input', {
+        bubbles: true,
+        inputType: 'insertText',
+        data: text
+      }));
     }
+  }
+
+  // ─── Cloud transcription engines (run through the MV3 worker) ───
+  let mediaRecorder = null;
+  let transcriptionQueue = Promise.resolve();
+  let pendingTranscriptions = 0;
+
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        const comma = dataUrl.indexOf(',');
+        if (comma < 0) reject(new Error('অডিও প্রস্তুত করা যায়নি'));
+        else resolve(dataUrl.slice(comma + 1));
+      };
+      reader.onerror = () => reject(new Error('অডিও পড়া যায়নি'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function sendAudioForTranscription(blob, session) {
+    try {
+      const audioBase64 = await blobToBase64(blob);
+      const result = await chrome.runtime.sendMessage({
+        type: 'BVT_TRANSCRIBE_AUDIO',
+        engine: session.engine,
+        language: session.language,
+        mimeType: (blob.type || 'audio/webm').split(';')[0],
+        audioBase64
+      });
+      if (!result || !result.ok) {
+        throw new Error(result?.error || 'ট্রান্সক্রিপশন হয়নি');
+      }
+      if (result.text && document.contains(session.target)) {
+        const text = autoPunctuate(result.text.trim(), session.language) + ' ';
+        typeInto(session.target, text);
+      }
+    } catch (err) {
+      console.error('BVT transcription error:', err);
+      showStatus(err.message || 'ইন্টারনেট/API সমস্যা হয়েছে', 4000);
+    } finally {
+      pendingTranscriptions = Math.max(0, pendingTranscriptions - 1);
+      if (!isListening && pendingTranscriptions === 0) {
+        statusEl.textContent = 'ক্লিক করুন';
+      }
+    }
+  }
+
+  async function startCloudListening() {
+    const target = findInput();
+    if (!target) { showStatus('আগে text box-এ ক্লিক করুন', 2200); return; }
+    activeInput = target;
+    highlightInput(target);
+
+    const engine = settings.engine;
+    const language = currentLang;
+    const status = await chrome.runtime.sendMessage({
+      type: 'BVT_ENGINE_STATUS',
+      engine
+    }).catch(() => null);
+    if (!status?.ready) {
+      showStatus(status?.error || 'Popup-এ API Key দিন', 3500);
+      clearHighlight();
+      return;
+    }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const session = { engine, language, target };
+
+      recorder.ondataavailable = (event) => {
+        if (!event.data || event.data.size === 0) return;
+        pendingTranscriptions += 1;
+        if (isListening) showStatus(engine === 'gemini' ? 'শুনছি (Google)...' : 'শুনছি (Groq)...');
+        transcriptionQueue = transcriptionQueue.then(
+          () => sendAudioForTranscription(event.data, session)
+        );
+      };
+      recorder.onerror = (event) => {
+        console.error('BVT recorder error:', event.error);
+        showStatus('অডিও রেকর্ড করা যায়নি', 3000);
+        stopCloudListening();
+      };
+      recorder.onstop = () => stream.getTracks().forEach(track => track.stop());
+
+      mediaRecorder = recorder;
+      recorder.start(5000);
+      isListening = true;
+      micBtn.classList.add('listening');
+      showStatus(engine === 'gemini' ? 'শুনছি (Google)...' : 'শুনছি (Groq)...');
+    } catch (err) {
+      console.error('Mic permission error:', err);
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      showStatus('মাইক্রোফোন অনুমতি দিন', 3500);
+      stopCloudListening();
+    }
+  }
+
+  function stopCloudListening() {
+    isListening = false;
+    const recorder = mediaRecorder;
+    mediaRecorder = null;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch (_) {
+        recorder.stream?.getTracks().forEach(track => track.stop());
+      }
+    } else {
+      recorder?.stream?.getTracks().forEach(track => track.stop());
+    }
+    micBtn.classList.remove('listening');
+    clearHighlight();
+    statusEl.textContent = pendingTranscriptions > 0 ? 'প্রসেস হচ্ছে...' : 'ক্লিক করুন';
   }
 
   // ─── Speech Recognition ───────────────────────────────────────
@@ -690,15 +829,45 @@
     };
 
     r.onerror = (e) => {
-      if (e.error === 'not-allowed') { showStatus('মাইক অনুমতি দিন!'); stopListening(); }
-      else if (e.error !== 'no-speech') { showStatus('সমস্যা হয়েছে'); stopListening(); }
+      console.warn('BVT Speech Error:', e.error);
+      if (e.error === 'not-allowed') {
+        showStatus('মাইক অনুমতি দিন!');
+        stopListening();
+      } else if (e.error === 'network' || e.error === 'service-not-allowed' || e.error === 'aborted') {
+        showStatus('Brave-এ Google বা Groq ইঞ্জিন বেছে নিন', 3500);
+        stopListening();
+      } else if (e.error !== 'no-speech') {
+        showStatus('সমস্যা হয়েছে');
+        stopListening();
+      }
     };
 
-    r.onend = () => { if (isListening) { try { r.start(); } catch (_) { } } };
+    r.onend = () => {
+      if (isListening) {
+        setTimeout(() => {
+          if (isListening && recognition === r) {
+            try {
+              r.start();
+            } catch (_) {
+              try {
+                recognition = buildRecognition();
+                if (recognition) recognition.start();
+              } catch (err) {
+                stopListening();
+              }
+            }
+          }
+        }, 200);
+      }
+    };
     return r;
   }
 
   function startListening() {
+    if (settings.engine === 'gemini' || settings.engine === 'groq') {
+      startCloudListening();
+      return;
+    }
     const target = findInput();
     if (!target) { showStatus('আগে text box-এ ক্লিক করুন', 2200); return; }
     activeInput = target;
@@ -717,6 +886,10 @@
   }
 
   function stopListening() {
+    if (settings.engine === 'gemini' || settings.engine === 'groq') {
+      stopCloudListening();
+      return;
+    }
     isListening = false;
     if (recognition) { try { recognition.stop(); } catch (_) { } recognition = null; }
     micBtn.classList.remove('listening');

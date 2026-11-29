@@ -1,11 +1,11 @@
 # 🎙️ বাংলা ভয়েস টাইপিং — Bangla Voice Typing
 
-> A powerful Chrome Extension for voice-based typing in **Bangla and English** on any website — with built-in translation, emoji picker, custom themes, and more.
+> A lightweight Chromium extension for voice-based typing in **Bangla and English** on any website — with built-in translation, emoji picker, custom themes, and more.
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.1.0-blue)
 ![Manifest](https://img.shields.io/badge/Manifest-V3-green)
 ![License](https://img.shields.io/badge/license-MIT-purple)
-![Platform](https://img.shields.io/badge/platform-Chrome-yellow)
+![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Brave-yellow)
 
 ---
 
@@ -18,6 +18,9 @@
 ## ✨ Features
 
 ### 🎤 Voice Typing
+- **Brave support** — uses Google Gemini by default because Brave may block its built-in Web Speech service
+- Optional **Groq Whisper** transcription; choose either provider in the extension popup and add its API key
+- Cloud transcription sends recorded audio to the selected provider; API quotas and provider privacy terms apply
 - Speak in **Bangla (bn-BD)** or **English (en-US)** — switchable with a single tap
 - **Continuous listening** — keeps recording until you stop it
 - Inserts text precisely at your **cursor position** in any input field
@@ -91,11 +94,12 @@ Or download the ZIP and extract it.
 
 ### Step 2 — Open Chrome Extensions Page
 
-1. Open **Google Chrome**
-2. Go to the address bar and type:
+1. Open **Chrome** or **Brave**
+2. Go to the address bar and type the matching extensions page:
    ```
    chrome://extensions
    ```
+   For Brave, use `brave://extensions`.
 3. Press **Enter**
 
 ### Step 3 — Enable Developer Mode
@@ -199,11 +203,12 @@ Or download the ZIP and extract it.
 
 | Problem | Solution |
 |---|---|
-| Microphone not working | Click "Allow" when Chrome asks for microphone permission. Check `chrome://settings/content/microphone` |
+| Microphone not working | Click "Allow" when browser asks for microphone permission. Check `chrome://settings/content/microphone` |
+| Speech not recognized in Brave | Open the extension popup, choose **Google Gemini** or **Groq Whisper**, add that provider's API key, and save. Allow microphone access for the site. |
 | Text not appearing in box | Click inside the text box first, then start the mic |
 | Translation fails | Check your internet connection. The translator requires internet access |
-| Widget not showing | Reload the page. If needed, go to `chrome://extensions` and reload the extension |
-| Speech not recognized | Make sure you are using Chrome (Firefox does not support Web Speech API) |
+| Widget not showing | Reload the page. If needed, go to `chrome://extensions` or `brave://extensions` and reload the extension |
+| Speech not recognized in Chrome | Select **Web Speech (Chrome)** in the popup; if unavailable, select Gemini or Groq and add its API key. |
 
 ---
 

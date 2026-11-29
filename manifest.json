@@ -1,22 +1,27 @@
 {
   "manifest_version": 3,
   "name": "বাংলা ভয়েস টাইপিং",
-  "version": "2.0.0",
-  "description": "Facebook-এ বাংলা ও ইংরেজিতে ভয়েস দিয়ে টাইপ করুন — AI পাঞ্চুয়েশন সহ",
+  "version": "2.1.0",
+  "description": "Chrome ও Brave-এ বাংলা/ইংরেজি voice typing — Web Speech, Google Gemini ও Groq",
   "permissions": [
     "activeTab",
     "storage"
   ],
   "host_permissions": [
-    "<all_urls>"
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.groq.com/*"
   ],
   "content_scripts": [
     {
       "matches": [
         "<all_urls>"
       ],
-      "js": ["content.js"],
-      "css": ["style.css"],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
       "run_at": "document_end"
     }
   ],
@@ -32,5 +37,8 @@
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
   }
 }

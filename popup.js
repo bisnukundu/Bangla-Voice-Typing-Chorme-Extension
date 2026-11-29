@@ -4,6 +4,10 @@ const DEFAULTS = {
   theme: 'dark',
   autoPunct: true,
   highlight: true,
+  engine: null,
+  engineManual: false,
+  groqApiKey: '',
+  geminiApiKey: '',
   customColors: null   // null = use theme colors
 };
 
@@ -88,6 +92,21 @@ COLOR_KEYS.forEach(key => {
   }
 });
 
+// Engine change toggle
+const engineSelect = document.getElementById('engineSelect');
+const groqKeyRow = document.getElementById('groqKeyRow');
+const geminiKeyRow = document.getElementById('geminiKeyRow');
+function syncEngineRows(engine) {
+  if (groqKeyRow) groqKeyRow.style.display = engine === 'groq' ? 'block' : 'none';
+  if (geminiKeyRow) geminiKeyRow.style.display = engine === 'gemini' ? 'block' : 'none';
+}
+if (engineSelect) {
+  engineSelect.addEventListener('change', () => syncEngineRows(engineSelect.value));
+}
+
+// Detect if running in Brave Browser
+const isBrave = !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
+
 // ─── Load saved settings ──────────────────────────────────────
 chrome.storage.local.get(DEFAULTS, (s) => {
   // Theme
@@ -96,9 +115,20 @@ chrome.storage.local.get(DEFAULTS, (s) => {
     c.classList.toggle('active', c.dataset.theme === activeTheme);
   });
 
+  // Brave blocks Google's built-in Web Speech service by default.
+  const activeEngine = isBrave && !s.engineManual
+    ? (s.geminiApiKey ? 'gemini' : s.groqApiKey ? 'groq' : 'gemini')
+    : (s.engine || (isBrave ? 'gemini' : 'web'));
+
   // Toggles
   document.getElementById('autoPunctToggle').checked = s.autoPunct;
   document.getElementById('highlightToggle').checked = s.highlight;
+  if (engineSelect) engineSelect.value = activeEngine;
+  syncEngineRows(activeEngine);
+  const groqKeyInput = document.getElementById('groqApiKeyInput');
+  if (groqKeyInput) groqKeyInput.value = s.groqApiKey || '';
+  const geminiKeyInput = document.getElementById('geminiApiKeyInput');
+  if (geminiKeyInput) geminiKeyInput.value = s.geminiApiKey || '';
 
   // Colors: use saved customColors, or derive from theme
   if (s.customColors) {
@@ -137,9 +167,12 @@ document.getElementById('saveBtn').addEventListener('click', () => {
   const theme      = document.querySelector('.theme-card.active')?.dataset.theme || 'dark';
   const autoPunct  = document.getElementById('autoPunctToggle').checked;
   const highlight  = document.getElementById('highlightToggle').checked;
+  const engine     = document.getElementById('engineSelect')?.value || 'web';
+  const groqApiKey = document.getElementById('groqApiKeyInput')?.value.trim() || '';
+  const geminiApiKey = document.getElementById('geminiApiKeyInput')?.value.trim() || '';
   const customColors = { ...currentColors };
 
-  chrome.storage.local.set({ theme, autoPunct, highlight, customColors }, () => {
+  chrome.storage.local.set({ theme, autoPunct, highlight, engine, engineManual: true, groqApiKey, geminiApiKey, customColors }, () => {
     const btn = document.getElementById('saveBtn');
     btn.textContent = '✓ সেভ হয়েছে!';
     setTimeout(() => { btn.textContent = '✓ সেভ করুন'; }, 1800);
@@ -149,7 +182,7 @@ document.getElementById('saveBtn').addEventListener('click', () => {
       tabs.forEach(tab => {
         chrome.tabs.sendMessage(tab.id, {
           type: 'SETTINGS_UPDATED',
-          settings: { theme, autoPunct, highlight, customColors }
+          settings: { theme, autoPunct, highlight, engine, customColors }
         }).catch(() => {});
       });
     });
