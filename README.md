@@ -9,6 +9,10 @@
 
 ---
 
+## TinyASR offline voice typing
+
+বাংলা ও ইংরেজির জন্য স্থানীয় TinyASR ইঞ্জিন যোগ করা হয়েছে। সেটআপ ও মডেল ডাউনলোডের নির্দেশনা [TINYASR.md](TINYASR.md) ফাইলে আছে।
+
 ## 📌 Overview
 
 **বাংলা ভয়েস টাইপিং** is a floating widget that appears on every webpage. Simply speak — and your words appear directly in any text box on the page. No typing required. Works on Facebook, Gmail, Google Docs, WhatsApp Web, and all other websites.
@@ -42,16 +46,10 @@
 - 150+ emoji across categories: faces, gestures, animals, food, flags, travel, and more
 - Click any emoji to insert it at the active cursor position
 
-### 🎨 Themes & Custom Colors
-- **6 built-in themes**: Dark, Midnight, Ocean, Forest, Sunset, Light
-- **Custom Color Panel** — independently change:
-  - Widget background
-  - Border color
-  - Mic button color
-  - Accent / highlight color
-  - Text color
-- Live preview bubble updates in real time as you pick colors
-- **Reset** to any theme's defaults with one click
+### 🎨 Themes
+- 10টি গাঢ় টোনের প্রস্তুত থিম
+- Settings-এর থিম ড্রপডাউন থেকে নির্বাচন করলে পপআপে প্রিভিউ দেখা যায়
+- Save করলে খোলা পেজের উইজেটেও থিম প্রয়োগ হয়
 
 ### 🖱️ Draggable & Collapsible
 - Drag the widget anywhere on screen using the `⠿` handle
@@ -165,17 +163,10 @@ Or download the ZIP and extract it.
 
 ---
 
-### 🎨 Custom Theme — Step by Step
-
-1. Click the **extension icon** in the Chrome toolbar (or the puzzle piece 🧩)
-2. The **Settings popup** opens
-3. Under **"🎨 কালার থিম"** — click any of the 6 theme cards to select it
-4. Under **"🖌️ কাস্টম কালার"** — use the color pickers to customize individual parts:
-   - Click the **color swatch** to open a color picker
-   - Or type a **hex code** directly (e.g. `#ff6b6b`)
-5. Watch the **preview bubble** update live
-6. Click **"↺ থিম অনুযায়ী রিসেট করুন"** to revert to the selected theme's defaults
-7. Click **"✓ সেভ করুন"** — changes apply instantly on the page
+### 🎨 Theme নির্বাচন
+1. Extension popup খুলুন।
+2. **কালার থিম** ড্রপডাউন থেকে পছন্দের থিম বেছে নিন।
+3. প্রিভিউ দেখে **সেভ করুন** চাপুন।
 
 ---
 

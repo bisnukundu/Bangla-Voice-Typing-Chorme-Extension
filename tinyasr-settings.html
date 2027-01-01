@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><title>TinyASR অফলাইন মডেল</title>
+<style>html{color-scheme:light;background:#fff;color:#111}body{background:#fff;color:#111;font:16px system-ui;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.6}button{padding:8px 14px;margin:4px;cursor:pointer;background:#fff;color:#111;border:1px solid #888;border-radius:8px}button:hover{background:#eee}a{color:#222}button:focus-visible{outline:2px solid #222;outline-offset:2px}section{background:#fff;border:1px solid #aaa;border-radius:10px;padding:14px;margin:16px 0}output{display:block;white-space:pre-wrap}</style></head>
+<body><h1>TinyASR অফলাইন মডেল</h1>
+<p>প্রথমবার ভাষার মডেল ডাউনলোড করুন। এরপর অডিও এই ডিভাইসেই প্রক্রিয়া করা হবে।</p>
+<section><h2>বাংলা</h2><button data-download="bn">ডাউনলোড</button><button data-remove="bn">মুছুন</button><output id="bn-status"></output></section>
+<section><h2>English</h2><button data-download="en">Download</button><button data-remove="en">Remove</button><output id="en-status"></output></section>
+<section><h2>মাইক্রোফোন</h2><p>প্রথমবার এক্সটেনশনকে মাইক্রোফোন ব্যবহারের অনুমতি দিন।</p><button id="mic-permission">অনুমতি দিন</button><output id="mic-status"></output></section>
+<p>মডেল ও রানটাইম <a href="https://huggingface.co/TelegramMessenger/TinyASR">Telegram TinyASR</a> থেকে।</p>
+<script src="tinyasr-store.js"></script><script src="tinyasr-settings.js"></script></body></html>

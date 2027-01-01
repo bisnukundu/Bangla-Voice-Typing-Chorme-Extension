@@ -114,3 +114,33 @@ function readApiError(data, provider, status) {
   const detail = data.error?.message || data.message || provider + ' API error';
   return (provider + ' (' + status + '): ' + detail).slice(0, 500);
 }
+
+// Local TinyASR runs in an extension document so it can keep the microphone open.
+let tinyDocument;
+async function ensureTinyDocument() {
+  if (tinyDocument) return tinyDocument;
+  tinyDocument = (async () => {
+    const url = chrome.runtime.getURL('tinyasr-offscreen.html');
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'], documentUrls: [url] });
+    if (!contexts.length) await chrome.offscreen.createDocument({
+      url: 'tinyasr-offscreen.html',
+      reasons: ['USER_MEDIA'],
+      justification: 'Local speech recognition for voice typing'
+    });
+  })();
+  try { await tinyDocument; } finally { tinyDocument = null; }
+}
+chrome.runtime.onMessage.addListener((m, sender, respond) => {
+  if (m.target === 'tiny-router' && sender.url === chrome.runtime.getURL('tinyasr-offscreen.html')) {
+    chrome.tabs.sendMessage(m.tabId, m).catch(() => {});
+    return false;
+  }
+  if (m.target !== 'tiny-background' || !sender.tab?.id) return false;
+  (async () => {
+    await ensureTinyDocument();
+    return chrome.runtime.sendMessage({
+      target: 'tiny-offscreen', action: m.action, tabId: sender.tab.id, lang: m.lang
+    });
+  })().then(respond, e => respond({ ok: false, error: e.message }));
+  return true;
+});

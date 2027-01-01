@@ -5,14 +5,7 @@
   if (document.getElementById('bvt-root')) return;
 
   // ─── Themes ────────────────────────────────────────────────────
-  const THEMES = {
-    dark: { bg: '#0a0a0f', surface: '#141420', border: 'rgba(255,255,255,0.09)', text: '#e8e8f0', sub: 'rgba(255,255,255,0.35)', accent: '#4f7df3', accentB: '#7b5ea7', mic: '#1a1a2e', micB: '#2d2d44' },
-    midnight: { bg: '#0d1117', surface: '#161b22', border: 'rgba(255,255,255,0.08)', text: '#c9d1d9', sub: 'rgba(255,255,255,0.3)', accent: '#58a6ff', accentB: '#bc8cff', mic: '#161b22', micB: '#21262d' },
-    ocean: { bg: '#0a1628', surface: '#0e2040', border: 'rgba(100,180,255,0.15)', text: '#b8d4f0', sub: 'rgba(184,212,240,0.35)', accent: '#38bdf8', accentB: '#818cf8', mic: '#0e2040', micB: '#163058' },
-    forest: { bg: '#0a1a0f', surface: '#122818', border: 'rgba(100,200,120,0.15)', text: '#b8d4bc', sub: 'rgba(184,212,188,0.35)', accent: '#4ade80', accentB: '#34d399', mic: '#122818', micB: '#1a3820' },
-    sunset: { bg: '#1a0a0f', surface: '#2d1020', border: 'rgba(255,100,100,0.15)', text: '#f0c8d0', sub: 'rgba(240,200,208,0.35)', accent: '#f87171', accentB: '#fb923c', mic: '#2d1020', micB: '#3d1830' },
-    light: { bg: '#f0f0f5', surface: '#ffffff', border: 'rgba(0,0,0,0.1)', text: '#1a1a2e', sub: 'rgba(0,0,0,0.4)', accent: '#4f7df3', accentB: '#7b5ea7', mic: '#e0e0f0', micB: '#d0d0e8' }
-  };
+
 
   // ─── State ─────────────────────────────────────────────────────
   let settings = {
@@ -26,6 +19,7 @@
   let isListening = false;
   let currentLang = 'bn-BD';
   let activeInput = null;
+  let tinyTarget = null, tinyStarting = false, tinyActive = false;
 
   // ─── Punctuation auto-add ──────────────────────
 
@@ -485,66 +479,18 @@
   });
 
   // ─── Apply Theme ──────────────────────────────────────────────
-  function applyTheme(themeName, customColors) {
-    const t = THEMES[themeName] || THEMES.dark;
-    // Override theme values with custom colors if provided
-    const bg = (customColors && customColors.widgetBg) || t.bg;
-    const border = (customColors && customColors.borderColor) ? customColors.borderColor + '88' : t.border;
-    const mic = (customColors && customColors.micBg) || t.mic;
-    const accent = (customColors && customColors.accentColor) || t.accent;
-    const text = (customColors && customColors.textColor) || t.text;
-    const sub = t.sub;
-    const accentB = t.accentB;
-    const surface = t.surface;
-    document.getElementById('bvt-theme-style').textContent = `
-      #bvt-widget {
-        background: ${bg};
-        border-color: ${border};
-        box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 0 1px ${border};
-      }
-      #bvt-drag-handle { color: ${sub}; }
-      .bvt-lang { color: ${sub}; }
-      .bvt-lang.active { background: linear-gradient(135deg, ${accent}, ${accentB}); color: ${text}; }
-      #bvt-mic { background: linear-gradient(135deg, ${mic}, ${t.micB}); color: ${sub}; }
-      #bvt-mic:hover { color: ${text}; box-shadow: 0 4px 18px ${accent}44; }
-      #bvt-status { color: ${sub}; }
-      #bvt-emoji-panel { background: ${surface}; border-color: ${border}; }
-      .bvt-emoji-item:hover { background: ${border}; transform: scale(1.15); }
-      #bvt-minimize { color: ${text}; border-color: ${border}; }
-      #bvt-translate-btn { border-color: ${accent}33; color: ${sub}; }
-      #bvt-translate-btn:hover { background: ${accent}33; border-color: ${accent}66; color: ${text}; }
-      #bvt-translate-panel { background: ${surface}; border-color: ${border}; }
-      #bvt-tl-go { background: linear-gradient(135deg, ${accent}, ${accentB}); }
-      #bvt-tl-output { border-color: ${accent}33; background: ${accent}11; }
-      #bvt-tl-insert { color: ${accent}; border-color: ${accent}33; background: ${accent}11; }
-      #bvt-tl-insert:hover { background: ${accent}2a; border-color: ${accent}55; color: ${text}; }
-      #bvt-tl-from, #bvt-tl-to {
-        background-color: ${bg};
-        color: ${text};
-        border-color: ${border};
-      }
-      #bvt-tl-from option, #bvt-tl-to option {
-        background: ${surface};
-        color: ${text};
-      }
-      #bvt-tl-from:hover, #bvt-tl-to:hover { border-color: ${accent}66; background-color: ${accent}18; }
-      #bvt-tl-from:focus, #bvt-tl-to:focus { border-color: ${accent}99; }
-      #bvt-tl-swap { color: ${sub}; border-color: ${border}; background: ${bg}; }
-      #bvt-tl-swap:hover { background: ${accent}22; color: ${text}; border-color: ${accent}55; }
-      .bvt-active-box {
-        outline: 2.5px solid ${accent} !important;
-        outline-offset: 2px !important;
-        box-shadow: 0 0 0 4px ${accent}22 !important;
-        transition: outline 0.2s, box-shadow 0.2s !important;
-      }
-    `;
+  function applyTheme(themeName) {
+    BVTThemes.apply(root, themeName);
+    document.getElementById('bvt-theme-style').textContent =
+      '.bvt-active-box { outline: 2.5px solid ' + BVTThemes.palettes[BVTThemes.normalize(themeName)].accent
+      + ' !important; outline-offset: 2px !important; }';
   }
 
   // ─── Load Settings & Init ─────────────────────────────────────
   const isBraveEnv = !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
   chrome.storage.local.get({
     theme: 'dark', autoPunct: true, highlight: true, collapsed: false,
-    engine: null, engineManual: false, geminiApiKey: '', groqApiKey: '', customColors: null
+    engine: null, engineManual: false, geminiApiKey: '', groqApiKey: '',
   }, (s) => {
     const preferredEngine = isBraveEnv && !s.engineManual
       ? (s.geminiApiKey ? 'gemini' : s.groqApiKey ? 'groq' : 'gemini')
@@ -555,9 +501,8 @@
       highlight: s.highlight,
       collapsed: s.collapsed,
       engine: preferredEngine,
-      customColors: s.customColors
     };
-    applyTheme(s.theme, s.customColors);
+    applyTheme(s.theme);
     setLang(currentLang);
     if (s.collapsed) {
       widget.classList.add('bvt-collapsed');
@@ -565,9 +510,20 @@
   });
 
   chrome.runtime.onMessage.addListener((msg) => {
+    if (msg.target === 'tiny-router') {
+      if (msg.type === 'TINY_TEXT' && tinyTarget && document.contains(tinyTarget)) {
+        typeInto(tinyTarget, msg.text + ' ');
+      } else if (msg.type === 'TINY_ERROR' || msg.type === 'TINY_STOPPED') {
+        tinyActive = false; isListening = false;
+        micBtn.classList.remove('listening'); clearHighlight();
+        if (msg.type === 'TINY_ERROR') showStatus(msg.error, 4000);
+        else { tinyTarget = null; showStatus('ক্লিক করুন'); }
+      }
+      return;
+    }
     if (msg.type === 'SETTINGS_UPDATED') {
       settings = { ...settings, ...msg.settings };
-      applyTheme(settings.theme, msg.settings.customColors || settings.customColors);
+      applyTheme(settings.theme);
     }
   });
 
@@ -672,7 +628,7 @@
     }
 
     if (target.isContentEditable) {
-      // Using execCommand is the only reliable way to insert text into React/Lexical 
+      // Using execCommand is the only reliable way to insert text into React/Lexical
       // editors like Facebook's while preserving internal state and cursor position.
       document.execCommand('insertText', false, text);
     } else {
@@ -863,7 +819,39 @@
     return r;
   }
 
+  async function startTinyListening() {
+    if (tinyStarting || tinyActive) return;
+    const target = findInput();
+    if (!target) { showStatus('আগে text box-এ ক্লিক করুন', 2200); return; }
+    tinyTarget = target; activeInput = target; tinyStarting = true;
+    highlightInput(target); showStatus('TinyASR চালু হচ্ছে...');
+    try {
+      const result = await chrome.runtime.sendMessage({
+        target: 'tiny-background', action: 'start',
+        lang: currentLang.startsWith('bn') ? 'bn' : 'en'
+      });
+      if (!result?.ok) throw new Error(result?.error || 'TinyASR চালু হয়নি');
+      tinyActive = true; isListening = true;
+      micBtn.classList.add('listening'); showStatus('শুনছি (অফলাইন)...');
+    } catch (e) {
+      tinyTarget = null; clearHighlight(); showStatus(e.message, 4000);
+    } finally { tinyStarting = false; }
+  }
+
+  function stopTinyListening() {
+    isListening = false; tinyActive = false;
+    micBtn.classList.remove('listening'); clearHighlight();
+    chrome.runtime.sendMessage({ target: 'tiny-background', action: 'stop' })
+      .catch(() => { tinyTarget = null; });
+    statusEl.textContent = 'প্রসেস হচ্ছে...';
+  }
+
+  window.addEventListener('pagehide', () => {
+    if (tinyActive) stopTinyListening();
+  });
+
   function startListening() {
+    if (settings.engine === 'tiny') { startTinyListening(); return; }
     if (settings.engine === 'gemini' || settings.engine === 'groq') {
       startCloudListening();
       return;
@@ -886,6 +874,7 @@
   }
 
   function stopListening() {
+    if (tinyActive) { stopTinyListening(); return; }
     if (settings.engine === 'gemini' || settings.engine === 'groq') {
       stopCloudListening();
       return;

@@ -5,265 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>বাংলা ভয়েস সেটিংস</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    width: 320px;
-    background: var(--bg, #0a0a0f);
-    color: var(--text, #e8e8f0);
-    font-family: 'Noto Sans Bengali', 'Segoe UI', sans-serif;
-    font-size: 13px;
-    padding: 0 0 14px;
-  }
-
-  /* Header */
-  .header {
-    background: linear-gradient(135deg, #1a1a2e, #2d2448);
-    padding: 16px 18px 14px;
-    border-bottom: 1px solid rgba(255,255,255,0.07);
-  }
-  .header h1 {
-    font-size: 15px;
-    font-weight: 700;
-    background: linear-gradient(90deg, #4f7df3, #b06ecf);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 2px;
-  }
-  .header p { font-size: 10px; color: rgba(255,255,255,0.35); }
-
-  /* Section */
-  .section { padding: 14px 18px 6px; }
-  .section-title {
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.28);
-    margin-bottom: 10px;
-  }
-
-  /* Theme Grid */
-  .theme-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 7px;
-  }
-  .theme-card {
-    border-radius: 10px;
-    padding: 8px 6px 7px;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: all 0.18s;
-    text-align: center;
-  }
-  .theme-card:hover { transform: translateY(-1px); }
-  .theme-card.active { border-color: #4f7df3; }
-  .theme-swatch {
-    width: 100%;
-    height: 28px;
-    border-radius: 6px;
-    margin-bottom: 5px;
-  }
-  .theme-name { font-size: 9px; font-weight: 600; opacity: 0.75; }
-
-  /* Toggle Row */
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-  }
-  .toggle-row:last-child { border-bottom: none; }
-  .toggle-label { font-size: 12px; color: rgba(255,255,255,0.75); }
-  .toggle-sub { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 1px; }
-
-  .toggle {
-    position: relative;
-    width: 38px;
-    height: 21px;
-    flex-shrink: 0;
-  }
-  .toggle input { opacity: 0; width: 0; height: 0; }
-  .toggle-slider {
-    position: absolute;
-    inset: 0;
-    background: rgba(255,255,255,0.1);
-    border-radius: 21px;
-    cursor: pointer;
-    transition: 0.25s;
-  }
-  .toggle-slider::before {
-    content: '';
-    position: absolute;
-    width: 15px;
-    height: 15px;
-    left: 3px;
-    top: 3px;
-    background: #fff;
-    border-radius: 50%;
-    transition: 0.25s;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
-  }
-  .toggle input:checked + .toggle-slider { background: linear-gradient(135deg, #4f7df3, #7b5ea7); }
-  .toggle input:checked + .toggle-slider::before { transform: translateX(17px); }
-
-  /* ─── Custom Color Panel ─────────────────────────── */
-  .color-panel {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.07);
-    border-radius: 14px;
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .color-label {
-    font-size: 11px;
-    color: rgba(255,255,255,0.65);
-    flex: 1;
-  }
-  .color-label span {
-    display: block;
-    font-size: 9px;
-    color: rgba(255,255,255,0.3);
-    margin-top: 1px;
-  }
-
-  .color-swatch-wrap {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .color-preview {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    border: 2px solid rgba(255,255,255,0.12);
-    cursor: pointer;
-    transition: transform 0.15s, border-color 0.15s;
-    position: relative;
-    overflow: hidden;
-  }
-  .color-preview:hover {
-    transform: scale(1.1);
-    border-color: rgba(255,255,255,0.35);
-  }
-
-  /* Hide the native color input but make the swatch clickable */
-  .color-picker-input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
-    border: none;
-    padding: 0;
-  }
-
-  .color-hex {
-    font-size: 10px;
-    font-family: 'Courier New', monospace;
-    color: rgba(255,255,255,0.45);
-    width: 58px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 6px;
-    padding: 4px 6px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .color-hex:focus {
-    border-color: rgba(79,125,243,0.5);
-    color: rgba(255,255,255,0.8);
-  }
-
-  /* Reset to theme button */
-  .reset-colors-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    width: 100%;
-    padding: 7px;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 9px;
-    color: rgba(255,255,255,0.45);
-    font-family: inherit;
-    font-size: 10px;
-    cursor: pointer;
-    transition: all 0.2s;
-    margin-top: 2px;
-  }
-  .reset-colors-btn:hover {
-    background: rgba(255,255,255,0.1);
-    color: rgba(255,255,255,0.8);
-  }
-
-  /* Widget Preview */
-  .widget-preview {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 0 6px;
-  }
-  .preview-bubble {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-    transition: all 0.3s;
-    position: relative;
-  }
-  .preview-mic-icon {
-    font-size: 20px;
-    opacity: 0.85;
-  }
-  .preview-label {
-    font-size: 9px;
-    color: rgba(255,255,255,0.3);
-    text-align: center;
-    margin-top: 4px;
-  }
-
-  /* Save Button */
-  .save-btn {
-    display: block;
-    width: calc(100% - 36px);
-    margin: 12px 18px 0;
-    padding: 10px;
-    background: linear-gradient(135deg, #4f7df3, #7b5ea7);
-    border: none;
-    border-radius: 12px;
-    color: #fff;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .save-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
-  .save-btn:active { transform: translateY(0); }
-
-  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 4px 0; }
-</style>
+<link rel="stylesheet" href="popup-style.css">
 </head>
 <body>
 
@@ -272,130 +14,14 @@
   <p>সেটিংস ও থিম পরিবর্তন করুন</p>
 </div>
 
-<!-- THEME -->
-<div class="section">
-  <div class="section-title">🎨 কালার থিম</div>
-  <div class="theme-grid" id="themeGrid">
-    <div class="theme-card active" data-theme="dark">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#0a0a0f,#1a1a2e)"></div>
-      <div class="theme-name">ডার্ক</div>
-    </div>
-    <div class="theme-card" data-theme="midnight">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#0d1117,#161b22)"></div>
-      <div class="theme-name">মিডনাইট</div>
-    </div>
-    <div class="theme-card" data-theme="ocean">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#0a1628,#0e2448)"></div>
-      <div class="theme-name">ওশান</div>
-    </div>
-    <div class="theme-card" data-theme="forest">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#0a1a0f,#122818)"></div>
-      <div class="theme-name">ফরেস্ট</div>
-    </div>
-    <div class="theme-card" data-theme="sunset">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#1a0a0f,#2d1020)"></div>
-      <div class="theme-name">সানসেট</div>
-    </div>
-    <div class="theme-card" data-theme="light">
-      <div class="theme-swatch" style="background:linear-gradient(135deg,#f0f0f5,#e0e0ee);border:1px solid #ccc"></div>
-      <div class="theme-name">লাইট</div>
-    </div>
+<section class="section">
+  <label class="section-title" for="themeSelect">🎨 কালার থিম</label>
+  <select id="themeSelect"></select>
+  <div id="themePreview" class="theme-preview" aria-hidden="true">
+    <span class="preview-mic">🎙</span><span>থিম প্রিভিউ</span>
   </div>
-</div>
-
-<div class="divider"></div>
-
-<!-- CUSTOM COLORS -->
-<div class="section">
-  <div class="section-title">🖌️ কাস্টম কালার</div>
-
-  <!-- Live preview bubble -->
-  <div class="widget-preview">
-    <div>
-      <div class="preview-bubble" id="previewBubble">
-        <span class="preview-mic-icon">🎙</span>
-      </div>
-      <div class="preview-label">প্রিভিউ</div>
-    </div>
-  </div>
-
-  <div class="color-panel">
-
-    <!-- Widget Background -->
-    <div class="color-row">
-      <div class="color-label">
-        উইজেট ব্যাকগ্রাউন্ড
-        <span>পুরো বক্সের রং</span>
-      </div>
-      <div class="color-swatch-wrap">
-        <div class="color-preview" id="prev-widgetBg">
-          <input type="color" class="color-picker-input" id="color-widgetBg" data-key="widgetBg">
-        </div>
-        <input type="text" class="color-hex" id="hex-widgetBg" maxlength="7" placeholder="#0a0a0f">
-      </div>
-    </div>
-
-    <!-- Border Color -->
-    <div class="color-row">
-      <div class="color-label">
-        বর্ডার রং
-        <span>উইজেট কিনারার রং</span>
-      </div>
-      <div class="color-swatch-wrap">
-        <div class="color-preview" id="prev-borderColor">
-          <input type="color" class="color-picker-input" id="color-borderColor" data-key="borderColor">
-        </div>
-        <input type="text" class="color-hex" id="hex-borderColor" maxlength="7" placeholder="#2a2a3e">
-      </div>
-    </div>
-
-    <!-- Mic Button -->
-    <div class="color-row">
-      <div class="color-label">
-        মাইক বাটন
-        <span>মাইক বোতামের রং</span>
-      </div>
-      <div class="color-swatch-wrap">
-        <div class="color-preview" id="prev-micBg">
-          <input type="color" class="color-picker-input" id="color-micBg" data-key="micBg">
-        </div>
-        <input type="text" class="color-hex" id="hex-micBg" maxlength="7" placeholder="#1a1a2e">
-      </div>
-    </div>
-
-    <!-- Accent / Highlight -->
-    <div class="color-row">
-      <div class="color-label">
-        অ্যাকসেন্ট রং
-        <span>active ভাষা ও হাইলাইট</span>
-      </div>
-      <div class="color-swatch-wrap">
-        <div class="color-preview" id="prev-accentColor">
-          <input type="color" class="color-picker-input" id="color-accentColor" data-key="accentColor">
-        </div>
-        <input type="text" class="color-hex" id="hex-accentColor" maxlength="7" placeholder="#4f7df3">
-      </div>
-    </div>
-
-    <!-- Text Color -->
-    <div class="color-row">
-      <div class="color-label">
-        টেক্সট রং
-        <span>লেখার রং</span>
-      </div>
-      <div class="color-swatch-wrap">
-        <div class="color-preview" id="prev-textColor">
-          <input type="color" class="color-picker-input" id="color-textColor" data-key="textColor">
-        </div>
-        <input type="text" class="color-hex" id="hex-textColor" maxlength="7" placeholder="#e8e8f0">
-      </div>
-    </div>
-
-    <button class="reset-colors-btn" id="resetColorsBtn">↺ থিম অনুযায়ী রিসেট করুন</button>
-  </div>
-</div>
-
-<div class="divider"></div>
+  <p class="hint">থিম বেছে সেভ করলে খোলা পেজগুলোতে প্রয়োগ হবে।</p>
+</section>
 
 <!-- FEATURES -->
 <div class="section">
@@ -424,38 +50,41 @@
   </div>
 
   <div class="toggle-row" style="flex-direction: column; align-items: flex-start; gap: 6px;">
-    <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+    <div class="engine-field">
       <div>
         <div class="toggle-label">🎙️ স্পিচ ইঞ্জিন</div>
-        <div class="toggle-sub">Brave-এর জন্য Google/Groq; Chrome-এ Web Speech</div>
+        <div class="toggle-sub">অফলাইন টাইপিংয়ের জন্য TinyASR নির্বাচন করুন</div>
       </div>
-      <select id="engineSelect" style="background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 8px; font-size: 11px; outline: none; cursor: pointer;">
+      <select id="engineSelect">
         <option value="web">Web Speech (Chrome)</option>
+        <option value="tiny">TinyASR (অফলাইন)</option>
         <option value="gemini">Google Gemini (Brave)</option>
         <option value="groq">Groq Whisper</option>
       </select>
     </div>
   </div>
 
+  <div id="tinySettingsRow" style="display:none;padding:8px 0"><button id="tinySettingsBtn" type="button">মডেল ডাউনলোড ও মাইক সেটআপ</button></div>
   <div id="geminiKeyRow" style="display: none; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
     <div class="toggle-label" style="margin-bottom: 4px;">🔑 Google Gemini API Key</div>
-    <input type="password" id="geminiApiKeyInput" placeholder="AIza..." style="width: 100%; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; font-size: 11px; outline: none;" />
-    <div class="toggle-sub" style="margin-top: 4px; font-size: 9px; color: rgba(255,255,255,0.4);">
-      <a href="https://aistudio.google.com/apikey" target="_blank" style="color: #4f7df3; text-decoration: underline;">Google AI Studio</a> থেকে API Key নিন। Gemini ফ্রি tier-এর সীমা প্রযোজ্য।
+    <input type="password" id="geminiApiKeyInput" placeholder="AIza..." />
+    <div class="toggle-sub" >
+      <a href="https://aistudio.google.com/apikey" target="_blank" >Google AI Studio</a> থেকে API Key নিন। Gemini ফ্রি tier-এর সীমা প্রযোজ্য।
     </div>
   </div>
 
   <div id="groqKeyRow" style="display: none; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
     <div class="toggle-label" style="margin-bottom: 4px;">🔑 Groq API Key (ফ্রী)</div>
-    <input type="password" id="groqApiKeyInput" placeholder="gsk_..." style="width: 100%; background: rgba(255,255,255,0.06); color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; font-size: 11px; outline: none;" />
-    <div class="toggle-sub" style="margin-top: 4px; font-size: 9px; color: rgba(255,255,255,0.4);">
-      <a href="https://console.groq.com/keys" target="_blank" style="color: #4f7df3; text-decoration: underline;">console.groq.com</a> থেকে ফ্রী API Key পাবেন।
+    <input type="password" id="groqApiKeyInput" placeholder="gsk_..." />
+    <div class="toggle-sub" >
+      <a href="https://console.groq.com/keys" target="_blank" >console.groq.com</a> থেকে ফ্রী API Key পাবেন।
     </div>
   </div>
 </div>
 
 <button class="save-btn" id="saveBtn">✓ সেভ করুন</button>
 
+<script src="themes.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>
