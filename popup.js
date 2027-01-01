@@ -1,5 +1,5 @@
 // Set this to the developer's verified Buy Me a Coffee page URL.
-const DONATION_URL = '';
+const DONATION_URL = 'https://buymeacoffee.com/bisnukunduy';
 
 const DEFAULTS = {
   theme: 'midnight', highlight: true, engine: null,
