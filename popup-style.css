@@ -62,3 +62,15 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.donation-section {
+  margin-top: 14px; padding: 12px; border: 1px solid var(--bvt-border);
+  border-radius: 12px; background: var(--bvt-surface);
+}
+.donation-title { font-weight: 700; color: var(--bvt-text); }
+.donation-link {
+  display: block; margin-top: 8px; padding: 9px; border-radius: 8px;
+  text-align: center; font-weight: 700; text-decoration: none;
+  color: var(--bvt-on-accent); background: var(--bvt-accent);
+}
+.donation-link:hover { filter: brightness(1.08); }

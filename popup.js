@@ -1,3 +1,6 @@
+// Set this to the developer's verified Buy Me a Coffee page URL.
+const DONATION_URL = '';
+
 const DEFAULTS = {
   theme: 'midnight', highlight: true, engine: null,
   engineManual: false, groqApiKey: '', geminiApiKey: ''
@@ -56,3 +59,11 @@ el('saveBtn').addEventListener('click', () => {
     }));
   });
 });
+
+if (DONATION_URL) {
+  const donationUrl = new URL(DONATION_URL);
+  if (donationUrl.protocol === 'https:' && donationUrl.hostname === 'buymeacoffee.com' && donationUrl.pathname.length > 1) {
+    el('donationLink').href = donationUrl.href;
+    el('donationSection').hidden = false;
+  }
+}
