@@ -1,5 +1,5 @@
 const DEFAULTS = {
-  theme: 'midnight', autoPunct: true, highlight: true, engine: null,
+  theme: 'midnight', highlight: true, engine: null,
   engineManual: false, groqApiKey: '', geminiApiKey: ''
 };
 const el = id => document.getElementById(id);
@@ -24,7 +24,6 @@ const isBrave = !!(navigator.brave && typeof navigator.brave.isBrave === 'functi
 chrome.storage.local.get(DEFAULTS, s => {
   themeSelect.value = BVTThemes.normalize(s.theme);
   previewTheme();
-  el('autoPunctToggle').checked = s.autoPunct;
   el('highlightToggle').checked = s.highlight;
   const engine = isBrave && !s.engineManual
     ? (s.geminiApiKey ? 'gemini' : s.groqApiKey ? 'groq' : 'gemini')
@@ -37,7 +36,6 @@ chrome.storage.local.get(DEFAULTS, s => {
 el('saveBtn').addEventListener('click', () => {
   const settings = {
     theme: BVTThemes.normalize(themeSelect.value),
-    autoPunct: el('autoPunctToggle').checked,
     highlight: el('highlightToggle').checked,
     engine: el('engineSelect').value,
     engineManual: true,
@@ -52,7 +50,7 @@ el('saveBtn').addEventListener('click', () => {
     chrome.tabs.query({}, tabs => tabs.forEach(tab => {
       chrome.tabs.sendMessage(tab.id, {
         type: 'SETTINGS_UPDATED',
-        settings: { theme: settings.theme, autoPunct: settings.autoPunct,
+        settings: { theme: settings.theme,
           highlight: settings.highlight, engine: settings.engine }
       }).catch(() => {});
     }));

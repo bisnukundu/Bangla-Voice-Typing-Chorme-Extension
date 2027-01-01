@@ -53,3 +53,12 @@ select option { color: var(--bvt-text); background: var(--bvt-surface); }
 .save-btn:hover { filter: brightness(1.08); }
 a { color: var(--bvt-accent); text-decoration: underline; }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--bvt-accent); outline-offset: 2px; }
+
+.theme-preview .preview-mic { animation: bvt-preview-in .25s ease-out; }
+@keyframes bvt-preview-in {
+  from { transform: scale(.86); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

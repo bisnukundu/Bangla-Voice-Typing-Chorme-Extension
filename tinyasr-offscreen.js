@@ -1,5 +1,6 @@
 let worker, context, stream, node, tabId, nextId = 0, loadedLang, busy = false;
 const pending = new Map();
+let lastLevel = 0, lastPreview = '';
 async function gunzip(buf) {
   const b = new Uint8Array(buf);
   if (b[0] !== 31 || b[1] !== 139) return buf;
@@ -31,9 +32,14 @@ async function prepare(lang) {
         if (p) m.error ? p.reject(new Error(m.error)) : p.resolve();
       } else if (m.type === 'events') {
         for (const e of m.events) {
+          const wordsText = words => (words || []).map((w, i) => (i && !w.join ? ' ' : '') + w.text).join('').trim();
           if (e.type === 'commit' || e.type === 'replace') {
-            const text = (e.words || []).map((w, i) => (i && !w.join ? ' ' : '') + w.text).join('').trim();
+            const text = wordsText(e.words);
             if (text) notify({ type: 'TINY_TEXT', text });
+            if (lastPreview) { lastPreview = ''; notify({ type: 'TINY_PREVIEW', text: '' }); }
+          } else if (e.type === 'partial') {
+            const text = [wordsText(e.open), wordsText(e.tail)].filter(Boolean).join(' ');
+            if (text !== lastPreview) { lastPreview = text; notify({ type: 'TINY_PREVIEW', text }); }
           }
         }
       }
@@ -67,7 +73,16 @@ async function start(id, lang) {
     await context.audioWorklet.addModule('tinyasr-worklet.js');
     await rpc('start', { lang });
     node = new AudioWorkletNode(context, 'tiny-resampler');
-    node.port.onmessage = ({ data: pcm }) => worker.postMessage({ type: 'audio', pcm }, [pcm.buffer]);
+    lastLevel = 0; lastPreview = '';
+    node.port.onmessage = ({ data: pcm }) => {
+      const now = performance.now();
+      if (now - lastLevel >= 100) {
+        const rms = Math.sqrt(pcm.reduce((sum, x) => sum + x*x, 0) / pcm.length);
+        notify({ type: 'TINY_LEVEL', level: Math.min(1, rms * 5) });
+        lastLevel = now;
+      }
+      worker.postMessage({ type: 'audio', pcm }, [pcm.buffer]);
+    };
     context.createMediaStreamSource(stream).connect(node);
     await context.resume();
   } catch (e) {

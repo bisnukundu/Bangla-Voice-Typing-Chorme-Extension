@@ -1,5 +1,5 @@
 // বাংলা ভয়েস টাইপিং — Content Script v4
-// Features: real-time typing, active box highlight, theme, auto punctuation
+// Features: real-time typing, active box highlight, theme, live microphone feedback
 
 (function () {
   if (document.getElementById('bvt-root')) return;
@@ -9,7 +9,6 @@
 
   // ─── State ─────────────────────────────────────────────────────
   let settings = {
-    autoPunct: true,
     highlight: true,
     collapsed: false,
     engine: 'web'
@@ -20,147 +19,6 @@
   let currentLang = 'bn-BD';
   let activeInput = null;
   let tinyTarget = null, tinyStarting = false, tinyActive = false;
-
-  // ─── Punctuation auto-add ──────────────────────
-
-  // ✅ Sentence Enders - বাংলা বাক্য শেষ হওয়ার সাধারণ শব্দ
-  const BN_SENTENCE_ENDERS = [
-    // মূল ভার্ব এন্ডিংস (Present/Past/Future/Continuous)
-    'করুন', 'করে', 'করল', 'করবে', 'করছি', 'করছেন', 'করছিল', 'করবেন',
-    'করলাম', 'করলেন', 'করবো', 'করছো', 'করলি', 'করেছি', 'করেছেন', 'করেছিল',
-
-    'হয়', 'হয়ে', 'হলো', 'হবে', 'হচ্ছে', 'হচ্ছিল', 'হবেন', 'হবো', 'হলাম', 'হলেন', 'হয়েছে', 'হয়েছিল',
-    'আছে', 'ছিল', 'থাকে', 'থাকল', 'থাকবে', 'থাকছি', 'থাকছেন', 'থাকলো', 'থাকবো', 'থেকেছে',
-
-    'যান', 'যায়', 'গেল', 'যাবে', 'যাচ্ছে', 'যাচ্ছিল', 'যাবেন', 'যাবো', 'গেছে', 'গিয়েছে', 'যাও',
-    'আসুন', 'আসে', 'এলো', 'আসবে', 'আসছি', 'আসছেন', 'আসলো', 'আসবো', 'এসেছে', 'এসেছিল',
-
-    'বলুন', 'বলে', 'বলল', 'বলবে', 'বলছি', 'বলছেন', 'বললো', 'বলবো', 'বলেছে', 'বলেছিল',
-    'দেখুন', 'দেখে', 'দেখল', 'দেখবে', 'দেখছি', 'দেখছেন', 'দেখলো', 'দেখবো', 'দেখেছে',
-    'শুনুন', 'শুনে', 'শুনল', 'শুনবে', 'শুনছি', 'শুনছেন', 'শুনলো', 'শুনবো', 'শুনেছে',
-    'পড়ুন', 'পড়ে', 'পড়ল', 'পড়বে', 'পড়ছি', 'পড়ছেন', 'পড়লো', 'পড়বো', 'পড়েছে',
-    'লিখুন', 'লেখে', 'লিখল', 'লিখবে', 'লিখছি', 'লিখছেন', 'লিখলো', 'লিখবো', 'লিখেছে',
-    'জানুন', 'জানে', 'জানল', 'জানবে', 'জানছি', 'জানছেন', 'জানলো', 'জানবো', 'জেনেছে',
-    'বুঝুন', 'বোঝে', 'বুঝল', 'বুঝবে', 'বুঝছি', 'বুঝছেন', 'বুঝলো', 'বুঝবো', 'বুঝেছে',
-
-    'দিন', 'নিন', 'গ্রহণ করুন', 'দেয়', 'দিল', 'দিবে', 'দিচ্ছে', 'দিবেন', 'দিবো', 'দিয়েছে',
-    'নেয়', 'নিল', 'নিবে', 'নিচ্ছে', 'নিবেন', 'নিবো', 'নিয়েছে',
-    'খায়', 'খেল', 'খাবে', 'খাচ্ছে', 'খাবেন', 'খাবো', 'খেয়েছে',
-    'পায়', 'পেল', 'পাবে', 'পাচ্ছে', 'পাবেন', 'পাবো', 'পেয়েছে',
-    'চায়', 'চাইল', 'চাইবে', 'চাইছি', 'চাইবেন', 'চাইবো', 'চেয়েছে',
-    'পারে', 'পারল', 'পারবে', 'পারছি', 'পারছেন', 'পারবো', 'পেরেছে',
-    'লাগে', 'লাগল', 'লাগবে', 'লাগছে', 'লাগবেন', 'লাগবো', 'লেগেছে',
-
-    // Common expressions & particles
-    'ঠিক', 'ঠিক আছে', 'ভালো', 'ভালো আছে', 'খারাপ', 'খারাপ লাগে',
-    'ধন্যবাদ', 'শুভেচ্ছা', 'অনুগ্রহ', 'দয়া', 'প্লিজ', 'অনুগ্রহ করে', 'দয়া করে',
-    'প্রয়োজন', 'দরকার', 'উচিত', 'আবশ্যক', 'জরুরি', 'জরুরী',
-    'সম্ভব', 'অসম্ভব', 'সম্ভবত', 'নিশ্চয়', 'অবশ্যই', 'হয়তো', 'বোধহয়', 'নিশ্চিত',
-    'তাই', 'তবে', 'কিন্তু', 'এবং', 'অথবা', 'অথচ', 'আর', 'আরও', 'আরো',
-    'শুধু', 'কেবল', 'মাত্র', 'অবশ্য', 'সত্যি', 'সত্যিই', 'আসলে', 'আসলেই',
-    'বেশ', 'খুব', 'অত্যন্ত', 'অতি', 'একটু', 'কিছুটা', 'অনেক', 'কম', 'বেশি',
-    'সব', 'সবাই', 'কেউ', 'প্রায়', 'প্রায়ই', 'সম্পূর্ণ', 'পুরো',
-
-    // Time & place markers that often end sentences
-    'এখন', 'আজ', 'কাল', 'পরশু', 'সকাল', 'দুপুর', 'বিকাল', 'সন্ধ্যা', 'রাত', 'আজকে', 'কালকে',
-    'আগে', 'পরে', 'মধ্যে', 'ভেতরে', 'বাইরে', 'উপরে', 'নিচে', 'সামনে', 'পিছনে', 'পাশে', 'কাছে', 'দূরে',
-
-    // Connectors & postpositions
-    'সাথে', 'ছাড়া', 'ব্যতীত', 'সহ', 'জন্য', 'কারণে', 'ফলে', 'ফলেই',
-    'মত', 'মতো', 'হিসেবে', 'হিসেবেই', 'নিয়ে', 'নিয়েই', 'দিয়ে', 'দিয়েই',
-    'হয়ে', 'হয়েই', 'হয়েও', 'বলে', 'বলেই', 'বলেও', 'করে', 'করেই', 'করেও',
-
-    // Mental state expressions
-    'মনে', 'মনে হয়', 'মনে হচ্ছে', 'মনে হলো', 'মনে করি', 'মনে করছেন',
-
-    // Polite imperatives
-    'বলুন', 'দেখুন', 'পড়ুন', 'লিখুন', 'শুনুন', 'জানুন', 'বুঝুন', 'করুন', 'নিন', 'যান', 'আসুন', 'দিন'
-  ];
-
-  // ❓ Question Words - বাংলা প্রশ্নবোধক শব্দ
-  const BN_QUESTION_WORDS = [
-    // Basic question words
-    'কি', 'কী', 'কেন', 'কোথায়', 'কখন', 'কিভাবে', 'কীভাবে', 'কে', 'কার', 'কাকে', 'কাদের', 'কোন', 'কতটুকু', 'কতজন',
-
-    // Extended question forms
-    'কিসের', 'কীসের', 'কারা', 'কাদেরকে', 'কোনটা', 'কোনটি', 'কোনগুলো', 'কোনগুলি', 'কোনখান', 'কোনদিক',
-    'কত', 'কতগুলো', 'কতগুলি', 'কতবার', 'কতদিন', 'কতক্ষণ', 'কতদূর', 'কতটা',
-    'কেননা', 'কিসের জন্য', 'কী জন্য', 'কার জন্য', 'কোন কারণে',
-    'কি করে', 'কী করে', 'কেমন', 'কেমন করে', 'কেমনভাবে',
-    'কিসে', 'কীসে', 'কোন্', 'কোন্টা', 'কোন্টি', 'কোন্গুলো',
-
-    // Question + verb combinations (very common in daily use)
-    'কি করব', 'কী করব', 'কি করবো', 'কী করবো', 'কি করছ', 'কী করছ', 'কি করছো', 'কী করছো',
-    'কি করল', 'কী করল', 'কি করলে', 'কী করলে', 'কি হবে', 'কী হবে', 'কি হবে',
-    'কি আছে', 'কী আছে', 'কি ছিল', 'কী ছিল', 'কি নেই', 'কী নেই',
-
-    'কেন করলে', 'কেন করলি', 'কেন করলেন', 'কেন আসছ', 'কেন আসছো', 'কেন আসছেন',
-    'কেন যাচ্ছ', 'কেন যাচ্ছো', 'কেন যাচ্ছেন', 'কেন করবে', 'কেন করব',
-
-    'কোথায় যাচ্ছ', 'কোথায় যাচ্ছো', 'কোথায় যাচ্ছেন', 'কোথায় আসছ', 'কোথায় আসছো', 'কোথায় আসছেন',
-    'কোথায় যাব', 'কোথায় যাবো', 'কোথায় থাকব', 'কোথায় থাকবে',
-
-    'কখন আসবে', 'কখন যাবে', 'কখন করবে', 'কখন করল', 'কখন করলে', 'কখন করবেন',
-    'কখন আসব', 'কখন যাব', 'কখন আসছ', 'কখন যাচ্ছ',
-
-    'কিভাবে করব', 'কীভাবে করব', 'কিভাবে করবো', 'কীভাবে করবো',
-    'কিভাবে করছ', 'কীভাবে করছ', 'কিভাবে করছো', 'কীভাবে করছো',
-    'কিভাবে করল', 'কীভাবে করল', 'কিভাবে হবে', 'কীভাবে হবে',
-
-    'কে আসবে', 'কে যাবে', 'কে করবে', 'কে করল', 'কে করলে', 'কে করবেন',
-    'কে এসেছে', 'কে গেছে', 'কে বলেছে', 'কে জানে', 'কে বুঝেছে',
-
-    'কার সাথে', 'কার জন্য', 'কার কারণে', 'কার কাছে', 'কার কাছ থেকে',
-    'কাকে দিব', 'কাকে দিবো', 'কাকে দিবেন', 'কাকে বলব', 'কাকে বলবো',
-
-    'কোনটা ভালো', 'কোনটি ভালো', 'কোনগুলো ভালো',
-    'কোনটা ঠিক', 'কোনটি ঠিক', 'কোনগুলো ঠিক',
-    'কোনটা চাই', 'কোনটি চাই', 'কোনটা লাগবে',
-
-    // Question particles & emphasis
-    'কি না', 'কী না', 'কিংবা না', 'কি বলো', 'কী বলো', 'কি বল', 'কী বল',
-    'কিভাবেই', 'কীভাবেই', 'কেনই বা', 'কোথায়ই বা', 'কখনই বা',
-    'কেই বা', 'কারই বা', 'কাকেই বা', 'কোনটাই', 'কোনটিই',
-
-    // Past perfect question forms (very frequent)
-    'খেয়েছ', 'খেয়েছো', 'খেয়েছেন', 'করেছ', 'করেছো', 'করেছেন',
-    'গেছ', 'গেছো', 'গেছেন', 'এসেছ', 'এসেছো', 'এসেছেন',
-    'দেখেছ', 'দেখেছো', 'দেখেছেন', 'শুনেছ', 'শুনেছো', 'শুনেছেন',
-    'জেনেছ', 'জেনেছো', 'জেনেছেন', 'বুঝেছ', 'বুঝেছো', 'বুঝেছেন',
-    'পড়েছ', 'পড়েছো', 'পড়েছেন', 'লিখেছ', 'লিখেছো', 'লিখেছেন',
-    'বলেছ', 'বলেছো', 'বলেছেন', 'নিয়েছ', 'নিয়েছো', 'নিয়েছেন',
-    'দিয়েছ', 'দিয়েছো', 'দিয়েছেন', 'পেয়েছ', 'পেয়েছো', 'পেয়েছেন',
-
-    // Continuous question forms
-    'পাচ্ছ', 'পাচ্ছো', 'পাচ্ছেন', 'থাকছ', 'থাকছো', 'থাকছেন',
-    'পারছ', 'পারছো', 'পারছেন', 'লাগছ', 'লাগছো', 'লাগছেন',
-    'চাচ্ছ', 'চাচ্ছো', 'চাচ্ছেন', 'খাচ্ছ', 'খাচ্ছো', 'খাচ্ছেন'
-  ];
-
-  function autoPunctuate(text, lang) {
-    if (!settings.autoPunct) return text;
-    let t = text.trim();
-    if (!t) return text;
-
-    if (lang === 'bn-BD') {
-      const lastWord = t.split(/\s+/).pop().replace(/[।,?!]/g, '');
-      const firstWord = t.split(/\s+/)[0].replace(/[।,?!]/g, '');
-      const hasPunct = /[।,?!]$/.test(t);
-
-      if (!hasPunct) {
-        if (BN_QUESTION_WORDS.includes(firstWord) || t.endsWith('?') || /\?/.test(t)) {
-          t += '?';
-        } else if (BN_SENTENCE_ENDERS.includes(lastWord) || t.length > 15) {
-          t += '।';
-        }
-      }
-    } else {
-      if (!/[.?!,]$/.test(t) && t.split(' ').length > 3) {
-        t += '.';
-      }
-    }
-    return t;
-  }
 
   // ─── Build Widget HTML ────────────────────────────────────────
   const root = document.createElement('div');
@@ -181,7 +39,7 @@
         <button class="bvt-lang" data-lang="en-US">ENG</button>
       </div>
 
-      <button id="bvt-mic">
+      <button id="bvt-mic" title="ক্লিক করে চালু করুন অথবা Ctrl+Space চেপে ধরুন" aria-label="মাইক্রোফোন">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
           <path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
@@ -191,7 +49,11 @@
         <div id="bvt-ring"></div>
       </button>
 
-      <div id="bvt-status">ক্লিক করুন</div>
+      <div id="bvt-level" role="meter" aria-label="মাইক্রোফোন লেভেল" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div id="bvt-status" role="status">ক্লিক করুন</div>
+      <div id="bvt-live-preview" aria-hidden="true" hidden><span>লাইভ প্রিভিউ</span><p></p></div>
 
       <!-- Translate Button -->
       <button id="bvt-translate-btn" title="অনুবাদ করুন">
@@ -272,6 +134,69 @@
   const widget = document.getElementById('bvt-widget');
   const micBtn = document.getElementById('bvt-mic');
   const statusEl = document.getElementById('bvt-status');
+  const levelEl = document.getElementById('bvt-level');
+  const previewEl = document.getElementById('bvt-live-preview');
+  const previewText = previewEl.querySelector('p');
+  function showPreview(text = '') {
+    if (previewText.textContent !== text) previewText.textContent = text;
+    previewEl.hidden = !text;
+  }
+  function setLevel(value) {
+    const level = Math.max(0, Math.min(1, Number(value) || 0));
+    widget.style.setProperty('--bvt-level', level.toFixed(3));
+    widget.classList.toggle('bvt-speaking', level > 0.08);
+    levelEl.setAttribute('aria-valuenow', String(Math.round(level * 100)));
+    [...levelEl.children].forEach((bar, i) => bar.classList.toggle('lit', level > i / 5));
+  }
+  function listeningUI(on) {
+    micBtn.classList.toggle('listening', on);
+    widget.classList.toggle('bvt-listening', on);
+    if (!on) { setLevel(0); showPreview(); }
+  }
+
+  let meterContext, meterStream, meterFrame, meterGeneration = 0;
+  function stopMeter() {
+    meterGeneration++;
+    if (meterFrame) cancelAnimationFrame(meterFrame);
+    meterFrame = null;
+    if (meterContext) meterContext.close().catch(() => {});
+    meterContext = null;
+    if (meterStream) meterStream.getTracks().forEach(t => t.stop());
+    meterStream = null;
+    setLevel(0);
+  }
+  async function startMeter(existingStream) {
+    stopMeter();
+    const generation = meterGeneration;
+    let ownStream;
+    try {
+      const stream = existingStream || (ownStream = await navigator.mediaDevices.getUserMedia({ audio: true }));
+      if (generation !== meterGeneration || !isListening) {
+        ownStream?.getTracks().forEach(t => t.stop()); return;
+      }
+      meterStream = ownStream || null;
+      meterContext = new AudioContext();
+      const analyser = meterContext.createAnalyser();
+      analyser.fftSize = 512;
+      meterContext.createMediaStreamSource(stream).connect(analyser);
+      await meterContext.resume();
+      const samples = new Float32Array(analyser.fftSize);
+      let last = 0;
+      const tick = time => {
+        if (generation !== meterGeneration) return;
+        if (time - last > 80) {
+          analyser.getFloatTimeDomainData(samples);
+          const rms = Math.sqrt(samples.reduce((sum, x) => sum + x*x, 0) / samples.length);
+          setLevel(Math.min(1, rms * 5)); last = time;
+        }
+        meterFrame = requestAnimationFrame(tick);
+      };
+      meterFrame = requestAnimationFrame(tick);
+    } catch (_) {
+      ownStream?.getTracks().forEach(t => t.stop());
+      if (generation === meterGeneration) stopMeter();
+    }
+  }
   const emojiBtn = document.getElementById('bvt-emoji-btn');
   const emojiPanel = document.getElementById('bvt-emoji-panel');
   const emojiGrid = document.getElementById('bvt-emoji-grid');
@@ -489,7 +414,7 @@
   // ─── Load Settings & Init ─────────────────────────────────────
   const isBraveEnv = !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
   chrome.storage.local.get({
-    theme: 'dark', autoPunct: true, highlight: true, collapsed: false,
+    theme: 'dark', highlight: true, collapsed: false,
     engine: null, engineManual: false, geminiApiKey: '', groqApiKey: '',
   }, (s) => {
     const preferredEngine = isBraveEnv && !s.engineManual
@@ -497,7 +422,6 @@
       : (s.engine || (isBraveEnv ? 'gemini' : 'web'));
     settings = {
       theme: s.theme,
-      autoPunct: s.autoPunct,
       highlight: s.highlight,
       collapsed: s.collapsed,
       engine: preferredEngine,
@@ -511,11 +435,13 @@
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.target === 'tiny-router') {
-      if (msg.type === 'TINY_TEXT' && tinyTarget && document.contains(tinyTarget)) {
+      if (msg.type === 'TINY_PREVIEW' && tinyActive) showPreview(msg.text);
+      else if (msg.type === 'TINY_LEVEL' && tinyActive) setLevel(msg.level);
+      else if (msg.type === 'TINY_TEXT' && tinyTarget && document.contains(tinyTarget)) {
         typeInto(tinyTarget, msg.text + ' ');
       } else if (msg.type === 'TINY_ERROR' || msg.type === 'TINY_STOPPED') {
         tinyActive = false; isListening = false;
-        micBtn.classList.remove('listening'); clearHighlight();
+        listeningUI(false); clearHighlight();
         if (msg.type === 'TINY_ERROR') showStatus(msg.error, 4000);
         else { tinyTarget = null; showStatus('ক্লিক করুন'); }
       }
@@ -683,7 +609,7 @@
         throw new Error(result?.error || 'ট্রান্সক্রিপশন হয়নি');
       }
       if (result.text && document.contains(session.target)) {
-        const text = autoPunctuate(result.text.trim(), session.language) + ' ';
+        const text = result.text.trim() + ' ';
         typeInto(session.target, text);
       }
     } catch (err) {
@@ -739,7 +665,8 @@
       mediaRecorder = recorder;
       recorder.start(5000);
       isListening = true;
-      micBtn.classList.add('listening');
+      listeningUI(true);
+      startMeter(stream);
       showStatus(engine === 'gemini' ? 'শুনছি (Google)...' : 'শুনছি (Groq)...');
     } catch (err) {
       console.error('Mic permission error:', err);
@@ -760,7 +687,7 @@
     } else {
       recorder?.stream?.getTracks().forEach(track => track.stop());
     }
-    micBtn.classList.remove('listening');
+    stopMeter(); listeningUI(false);
     clearHighlight();
     statusEl.textContent = pendingTranscriptions > 0 ? 'প্রসেস হচ্ছে...' : 'ক্লিক করুন';
   }
@@ -775,13 +702,12 @@
     r.interimResults = true;
 
     r.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (!e.results[i].isFinal) continue;
-        const raw = e.results[i][0].transcript;
-        const punctuated = autoPunctuate(raw, currentLang);
-        const chunk = punctuated + ' ';
-        typeInto(activeInput || findInput(), chunk);
+      let interim = '';
+      for (let i = 0; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) interim += e.results[i][0].transcript;
+        else if (i >= e.resultIndex) typeInto(activeInput || findInput(), e.results[i][0].transcript.trim() + ' ');
       }
+      showPreview(isListening ? interim.trim() : '');
     };
 
     r.onerror = (e) => {
@@ -832,7 +758,7 @@
       });
       if (!result?.ok) throw new Error(result?.error || 'TinyASR চালু হয়নি');
       tinyActive = true; isListening = true;
-      micBtn.classList.add('listening'); showStatus('শুনছি (অফলাইন)...');
+      listeningUI(true); showStatus('শুনছি (অফলাইন)...');
     } catch (e) {
       tinyTarget = null; clearHighlight(); showStatus(e.message, 4000);
     } finally { tinyStarting = false; }
@@ -840,7 +766,7 @@
 
   function stopTinyListening() {
     isListening = false; tinyActive = false;
-    micBtn.classList.remove('listening'); clearHighlight();
+    listeningUI(false); clearHighlight();
     chrome.runtime.sendMessage({ target: 'tiny-background', action: 'stop' })
       .catch(() => { tinyTarget = null; });
     statusEl.textContent = 'প্রসেস হচ্ছে...';
@@ -850,10 +776,10 @@
     if (tinyActive) stopTinyListening();
   });
 
-  function startListening() {
-    if (settings.engine === 'tiny') { startTinyListening(); return; }
+  async function startListening() {
+    if (settings.engine === 'tiny') { await startTinyListening(); return; }
     if (settings.engine === 'gemini' || settings.engine === 'groq') {
-      startCloudListening();
+      await startCloudListening();
       return;
     }
     const target = findInput();
@@ -868,20 +794,18 @@
     try {
       recognition.start();
       isListening = true;
-      micBtn.classList.add('listening');
+      listeningUI(true);
+      startMeter();
       showStatus('শুনছি...');
     } catch { showStatus('শুরু করা যায়নি'); }
   }
 
   function stopListening() {
+    stopMeter(); listeningUI(false);
     if (tinyActive) { stopTinyListening(); return; }
-    if (settings.engine === 'gemini' || settings.engine === 'groq') {
-      stopCloudListening();
-      return;
-    }
+    if (mediaRecorder) { stopCloudListening(); return; }
     isListening = false;
     if (recognition) { try { recognition.stop(); } catch (_) { } recognition = null; }
-    micBtn.classList.remove('listening');
     clearHighlight();
     statusEl.textContent = 'ক্লিক করুন';
   }
@@ -892,13 +816,32 @@
     else startListening();
   });
 
-  // ─── Keyboard Shortcut ────────────────────────────────────────
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.code === 'Space') {
-      e.preventDefault(); // Prevent page scrolling down
-      if (isListening) stopListening();
-      else startListening();
+  // Hold Ctrl+Space to dictate. Clicking the microphone still toggles listening.
+  let held = false, startingHold = false, releaseDuringStart = false;
+  document.addEventListener('keydown', async e => {
+    if (!e.ctrlKey || e.code !== 'Space' || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    if (e.repeat || held || startingHold) return;
+    if (isListening) return;
+    held = true;
+    startingHold = true; releaseDuringStart = false;
+    try {
+      await startListening();
+      if (releaseDuringStart && isListening) stopListening();
+    } finally { startingHold = false; }
+  });
+  function releaseHold() {
+    if (!held) return;
+    held = false;
+    if (startingHold) releaseDuringStart = true;
+    else if (isListening) stopListening();
+  }
+  document.addEventListener('keyup', e => {
+    if (held && (e.code === 'Space' || e.key === 'Control')) {
+      e.preventDefault(); releaseHold();
     }
   });
+  window.addEventListener('blur', releaseHold);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHold(); });
 
 })();

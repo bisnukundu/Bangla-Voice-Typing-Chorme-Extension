@@ -29,7 +29,9 @@
 - **Continuous listening** — keeps recording until you stop it
 - Inserts text precisely at your **cursor position** in any input field
 - Works with complex editors including **React, Lexical (Facebook)**, and standard `<textarea>` / `<input>` fields
-- **Auto Punctuation** — automatically adds `।`, `?`, `.` to complete sentences (no AI required)
+- **Live Preview** — shows interim TinyASR and Web Speech results before final insertion
+- **Microphone Level** — shows live audio input level while listening
+- **Push-to-Talk** — hold Ctrl+Space to dictate, release to stop
 
 ### 🌐 Built-in Translator
 - Translate text using **Google Translate** (no API key needed)
@@ -58,7 +60,6 @@
 - Click the circle to expand back to full widget
 
 ### ⚙️ Settings Panel (Popup)
-- Toggle **Auto Punctuation** on/off
 - Toggle **Active Input Box Highlight** (glows around the text field being typed into)
 - Changes sync instantly to the active page — no reload needed
 
@@ -174,7 +175,6 @@ Or download the ZIP and extract it.
 
 1. Click the **extension icon** in Chrome toolbar
 2. Under **"⚙️ ফিচার"**:
-   - Toggle **🔤 অটো পাঞ্চুয়েশন** — adds punctuation marks automatically
    - Toggle **🎯 Active Box Highlight** — shows which input box is being typed into
 3. Click **"✓ সেভ করুন"**
 
