@@ -53,6 +53,10 @@
         <i></i><i></i><i></i><i></i><i></i>
       </div>
       <div id="bvt-status" role="status">ক্লিক করুন</div>
+      <div id="bvt-processing" role="status" aria-live="polite" aria-atomic="true">
+        <div class="bvt-processing-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <span>লেখা তৈরি হচ্ছে</span>
+      </div>
 
       <!-- Translate Button -->
       <button id="bvt-translate-btn" title="অনুবাদ করুন">
@@ -134,6 +138,12 @@
   const micBtn = document.getElementById('bvt-mic');
   const statusEl = document.getElementById('bvt-status');
   const levelEl = document.getElementById('bvt-level');
+  const processingReasons = new Set();
+  function setProcessing(reason, active) {
+    if (active) processingReasons.add(reason);
+    else processingReasons.delete(reason);
+    widget.classList.toggle('bvt-processing', processingReasons.size > 0);
+  }
   function setLevel(value) {
     const level = Math.max(0, Math.min(1, Number(value) || 0));
     widget.style.setProperty('--bvt-level', level.toFixed(3));
@@ -433,6 +443,7 @@
         const text = msg.text;
         if (text) typeInto(tinyTarget, text + ' ');
       } else if (msg.type === 'TINY_ERROR' || msg.type === 'TINY_STOPPED') {
+        setProcessing('tiny', false);
         tinyActive = false; isListening = false;
         listeningUI(false); clearHighlight();
         if (msg.type === 'TINY_ERROR') showStatus(msg.error, 4000);
@@ -610,6 +621,7 @@
       showStatus(err.message || 'ইন্টারনেট/API সমস্যা হয়েছে', 4000);
     } finally {
       pendingTranscriptions = Math.max(0, pendingTranscriptions - 1);
+      setProcessing('cloud', pendingTranscriptions > 0);
       if (!isListening && pendingTranscriptions === 0) {
         statusEl.textContent = 'ক্লিক করুন';
       }
@@ -643,6 +655,7 @@
       recorder.ondataavailable = (event) => {
         if (!event.data || event.data.size === 0) return;
         pendingTranscriptions += 1;
+        setProcessing('cloud', true);
         if (isListening) showStatus(engine === 'gemini' ? 'শুনছি (Google)...' : 'শুনছি (Groq)...');
         transcriptionQueue = transcriptionQueue.then(
           () => sendAudioForTranscription(event.data, session)
@@ -717,6 +730,7 @@
     };
 
     r.onend = () => {
+      setProcessing(r, false);
       if (isListening) {
         setTimeout(() => {
           if (isListening && recognition === r) {
@@ -759,9 +773,17 @@
   function stopTinyListening() {
     isListening = false; tinyActive = false;
     listeningUI(false); clearHighlight();
+    setProcessing('tiny', true);
     chrome.runtime.sendMessage({ target: 'tiny-background', action: 'stop' })
-      .catch(() => { tinyTarget = null; });
-    statusEl.textContent = 'প্রসেস হচ্ছে...';
+      .then(result => {
+        if (!result?.ok) throw new Error(result?.error || 'TinyASR বন্ধ করা যায়নি');
+        setProcessing('tiny', false);
+      })
+      .catch(err => {
+        setProcessing('tiny', false);
+        tinyTarget = null;
+        showStatus(err.message, 4000);
+      });
   }
 
   window.addEventListener('pagehide', () => {
@@ -797,7 +819,14 @@
     if (tinyActive) { stopTinyListening(); return; }
     if (mediaRecorder) { stopCloudListening(); return; }
     isListening = false;
-    if (recognition) { try { recognition.stop(); } catch (_) { } recognition = null; }
+    if (recognition) {
+      const stopping = recognition;
+      setProcessing(stopping, true);
+      try { stopping.stop(); } catch (_) { setProcessing(stopping, false); }
+      // Some browsers do not deliver onend after an interrupted session.
+      setTimeout(() => setProcessing(stopping, false), 5000);
+      recognition = null;
+    }
     clearHighlight();
     statusEl.textContent = 'ক্লিক করুন';
   }
