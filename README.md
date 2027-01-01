@@ -259,3 +259,12 @@ The optional Buy Me a Coffee section in the extension popup is shown after
 the maintainer sets `DONATION_URL` in `popup.js` to their verified
 `https://buymeacoffee.com/<username>` page. Leave it empty to hide the
 section. Donations open on Buy Me a Coffee in a new tab.
+
+### bKash and Rocket
+
+The donation menu also supports manually copying a public wallet number or
+opening an official payment link. Set `DONATION_WALLETS` in `popup.js` to
+the recipient's approved public number and/or HTTPS payment link for each
+wallet. Empty entries show a setup message. These options do not process
+or verify payments inside the extension. Supporters complete payments in
+the wallet's official app or payment page.

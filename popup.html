@@ -76,8 +76,20 @@
 
 <section class="donation-section" id="donationSection" hidden>
   <div class="donation-title">☕ প্রজেক্টটি ভালো লাগছে?</div>
-  <p class="hint">চাইলে একটি কফি কিনে ডেভেলপারকে সমর্থন করুন।</p>
-  <a id="donationLink" class="donation-link" target="_blank" rel="noopener noreferrer">Buy me a coffee ↗</a>
+  <button id="donationToggle" class="donation-link" type="button" aria-expanded="false" aria-controls="donationMethods">ডোনেট করুন</button>
+  <div id="donationMethods" hidden>
+    <p class="hint">পেমেন্ট মাধ্যম বেছে নিন</p>
+    <a id="donationLink" class="donation-method" target="_blank" rel="noopener noreferrer">Buy Me a Coffee ↗</a>
+    <button class="donation-method" type="button" data-wallet="bkash">Donate via bKash</button>
+    <button class="donation-method" type="button" data-wallet="rocket">Donate via Rocket</button>
+    <div id="walletDetails" hidden>
+      <p id="walletInstructions" class="hint"></p>
+      <code id="walletNumber"></code>
+      <button id="copyWallet" class="donation-method" type="button">নম্বর কপি করুন</button>
+      <a id="walletLink" class="donation-method" target="_blank" rel="noopener noreferrer" hidden>পেমেন্ট পেজ খুলুন ↗</a>
+    </div>
+    <p id="donationStatus" class="hint" role="status"></p>
+  </div>
 </section>
 
 <script src="themes.js"></script>

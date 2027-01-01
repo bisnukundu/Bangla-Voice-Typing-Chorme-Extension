@@ -74,3 +74,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   color: var(--bvt-on-accent); background: var(--bvt-accent);
 }
 .donation-link:hover { filter: brightness(1.08); }
+.donation-link { width: 100%; border: 1px solid var(--bvt-accent); cursor: pointer; }
+.donation-method {
+  width: 100%; margin: 4px 0; padding: 8px; border: 1px solid var(--bvt-border);
+  border-radius: 8px; background: var(--bvt-raised); color: var(--bvt-text);
+  text-align: center; text-decoration: none; cursor: pointer;
+}
+.donation-method:not([hidden]) { display: block; }
+.donation-method:hover { border-color: var(--bvt-accent); }
+#walletNumber:not([hidden]) { display: block; text-align: center; user-select: text; }
