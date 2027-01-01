@@ -22,7 +22,6 @@
       ],
       "js": [
         "themes.js",
-        "bengali-punctuation.js",
         "content.js"
       ],
       "css": [

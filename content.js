@@ -18,7 +18,7 @@
   let isListening = false;
   let currentLang = 'bn-BD';
   let activeInput = null;
-  let tinyTarget = null, tinyStarting = false, tinyActive = false, tinyLanguage = 'bn-BD';
+  let tinyTarget = null, tinyStarting = false, tinyActive = false;
 
   // ─── Build Widget HTML ────────────────────────────────────────
   const root = document.createElement('div');
@@ -430,7 +430,7 @@
     if (msg.target === 'tiny-router') {
       if (msg.type === 'TINY_LEVEL' && tinyActive) setLevel(msg.level);
       else if (msg.type === 'TINY_TEXT' && tinyTarget && document.contains(tinyTarget)) {
-        const text = BVTPunctuation.normalize(msg.text, tinyLanguage);
+        const text = msg.text;
         if (text) typeInto(tinyTarget, text + ' ');
       } else if (msg.type === 'TINY_ERROR' || msg.type === 'TINY_STOPPED') {
         tinyActive = false; isListening = false;
@@ -602,7 +602,7 @@
         throw new Error(result?.error || 'ট্রান্সক্রিপশন হয়নি');
       }
       if (result.text && document.contains(session.target)) {
-        const text = BVTPunctuation.normalize(result.text, session.language);
+        const text = result.text;
         if (text) typeInto(session.target, text + ' ');
       }
     } catch (err) {
@@ -697,7 +697,7 @@
     r.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (!e.results[i].isFinal) continue;
-        const text = BVTPunctuation.normalize(e.results[i][0].transcript, r.lang);
+        const text = e.results[i][0].transcript;
         if (text) typeInto(activeInput || findInput(), text + ' ');
       }
     };
@@ -741,7 +741,7 @@
     if (tinyStarting || tinyActive) return;
     const target = findInput();
     if (!target) { showStatus('আগে text box-এ ক্লিক করুন', 2200); return; }
-    tinyTarget = target; activeInput = target; tinyStarting = true; tinyLanguage = currentLang;
+    tinyTarget = target; activeInput = target; tinyStarting = true;
     highlightInput(target); showStatus('TinyASR চালু হচ্ছে...');
     try {
       const result = await chrome.runtime.sendMessage({

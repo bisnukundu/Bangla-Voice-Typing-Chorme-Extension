@@ -12,7 +12,7 @@ if len(sys.argv) > 1 and sys.argv[1] != f"v{version}":
     raise SystemExit(f"Tag {sys.argv[1]} does not match manifest version {version}")
 
 files = [
-    "manifest.json", "background.js", "content.js", "themes.js", "bengali-punctuation.js", "style.css",
+    "manifest.json", "background.js", "content.js", "themes.js", "style.css",
     "popup.html", "popup.js", "popup-style.css", "icon16.png", "icon48.png",
     "icon128.png", "tinyasr-offscreen.html", "tinyasr-offscreen.js",
     "tinyasr-settings.html", "tinyasr-settings.js", "tinyasr-store.js",
