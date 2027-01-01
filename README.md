@@ -29,9 +29,8 @@
 - **Continuous listening** — keeps recording until you stop it
 - Inserts text precisely at your **cursor position** in any input field
 - Works with complex editors including **React, Lexical (Facebook)**, and standard `<textarea>` / `<input>` fields
-- **Live Preview** — shows interim TinyASR and Web Speech results before final insertion
 - **Microphone Level** — shows live audio input level while listening
-- **Push-to-Talk** — hold Ctrl+Space to dictate, release to stop
+- **Keyboard shortcut** — press Ctrl+Space to start or stop dictation
 
 ### 🌐 Built-in Translator
 - Translate text using **Google Translate** (no API key needed)

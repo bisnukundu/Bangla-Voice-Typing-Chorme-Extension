@@ -133,18 +133,6 @@
   from { box-shadow: 0 2px 8px rgba(0,0,0,.2); }
   to { box-shadow: 0 6px 24px rgba(0,0,0,.28); }
 }
-#bvt-live-preview {
-  position: absolute; right: calc(100% + 10px); bottom: 35px; width: min(260px, 55vw);
-  padding: 10px 12px; background: var(--bvt-surface); color: var(--bvt-text);
-  border: 1px solid var(--bvt-border); border-radius: 12px;
-  box-shadow: 0 5px 18px rgba(0,0,0,.25); pointer-events: none;
-}
-#bvt-live-preview[hidden] { display: none !important; }
-#bvt-live-preview span { font-size: 11px; font-weight: 700; color: var(--bvt-accent); }
-#bvt-live-preview p {
-  margin: 4px 0 0; max-height: 110px; overflow: hidden; overflow-wrap: anywhere;
-  font-size: 13px; line-height: 1.5;
-}
 @media (prefers-reduced-motion: reduce) {
   #bvt-root *, #bvt-root *::before, #bvt-root *::after { animation: none !important; transition: none !important; }
 }
@@ -157,4 +145,22 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #bvt-widget.bvt-listening.bvt-speaking #bvt-mic { animation: none; }
+}
+
+/* Keep the microphone centered even when the host page styles SVGs. */
+#bvt-widget.bvt-collapsed { justify-content: center; align-items: center; }
+#bvt-root #bvt-widget.bvt-collapsed #bvt-mic {
+  display: grid; place-items: center; flex: 0 0 38px; margin: 0; padding: 0;
+}
+#bvt-root #bvt-mic svg { display: block; margin: 0; padding: 0; }
+#bvt-widget.bvt-listening #bvt-mic {
+  box-shadow: 0 0 12px 3px rgba(255,180,182,.45),
+    0 0 calc(12px + 22px * var(--bvt-level, 0)) rgba(255,180,182,.35);
+}
+#bvt-widget.bvt-listening #bvt-ring {
+  border: 2px solid #ffb4b6;
+  animation: bvt-mic-ring 1.7s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #bvt-widget.bvt-listening #bvt-ring { animation: none; }
 }

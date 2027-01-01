@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test theme contrast
-        run: node tests/theme-contrast.test.cjs
+        run: |
+          node tests/theme-contrast.test.cjs
+          node tests/bengali-punctuation.test.cjs
       - name: Package extension
         run: python3 scripts/package.py "$GITHUB_REF_NAME"
       - name: Publish GitHub release

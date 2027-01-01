@@ -1,6 +1,6 @@
 let worker, context, stream, node, tabId, nextId = 0, loadedLang, busy = false;
 const pending = new Map();
-let lastLevel = 0, lastPreview = '';
+let lastLevel = 0;
 async function gunzip(buf) {
   const b = new Uint8Array(buf);
   if (b[0] !== 31 || b[1] !== 139) return buf;
@@ -36,10 +36,6 @@ async function prepare(lang) {
           if (e.type === 'commit' || e.type === 'replace') {
             const text = wordsText(e.words);
             if (text) notify({ type: 'TINY_TEXT', text });
-            if (lastPreview) { lastPreview = ''; notify({ type: 'TINY_PREVIEW', text: '' }); }
-          } else if (e.type === 'partial') {
-            const text = [wordsText(e.open), wordsText(e.tail)].filter(Boolean).join(' ');
-            if (text !== lastPreview) { lastPreview = text; notify({ type: 'TINY_PREVIEW', text }); }
           }
         }
       }
@@ -73,7 +69,7 @@ async function start(id, lang) {
     await context.audioWorklet.addModule('tinyasr-worklet.js');
     await rpc('start', { lang });
     node = new AudioWorkletNode(context, 'tiny-resampler');
-    lastLevel = 0; lastPreview = '';
+    lastLevel = 0;
     node.port.onmessage = ({ data: pcm }) => {
       const now = performance.now();
       if (now - lastLevel >= 100) {

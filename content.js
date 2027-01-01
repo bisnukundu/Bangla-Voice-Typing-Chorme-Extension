@@ -18,7 +18,7 @@
   let isListening = false;
   let currentLang = 'bn-BD';
   let activeInput = null;
-  let tinyTarget = null, tinyStarting = false, tinyActive = false;
+  let tinyTarget = null, tinyStarting = false, tinyActive = false, tinyLanguage = 'bn-BD';
 
   // ─── Build Widget HTML ────────────────────────────────────────
   const root = document.createElement('div');
@@ -39,7 +39,7 @@
         <button class="bvt-lang" data-lang="en-US">ENG</button>
       </div>
 
-      <button id="bvt-mic" title="ক্লিক করে চালু করুন অথবা Ctrl+Space চেপে ধরুন" aria-label="মাইক্রোফোন">
+      <button id="bvt-mic" title="ক্লিক করে চালু করুন অথবা Ctrl+Space চাপুন" aria-label="মাইক্রোফোন">
         <svg viewBox="0 0 24 24" fill="none">
           <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
           <path d="M5 11a7 7 0 0 0 14 0" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
@@ -53,7 +53,6 @@
         <i></i><i></i><i></i><i></i><i></i>
       </div>
       <div id="bvt-status" role="status">ক্লিক করুন</div>
-      <div id="bvt-live-preview" aria-hidden="true" hidden><span>লাইভ প্রিভিউ</span><p></p></div>
 
       <!-- Translate Button -->
       <button id="bvt-translate-btn" title="অনুবাদ করুন">
@@ -135,12 +134,6 @@
   const micBtn = document.getElementById('bvt-mic');
   const statusEl = document.getElementById('bvt-status');
   const levelEl = document.getElementById('bvt-level');
-  const previewEl = document.getElementById('bvt-live-preview');
-  const previewText = previewEl.querySelector('p');
-  function showPreview(text = '') {
-    if (previewText.textContent !== text) previewText.textContent = text;
-    previewEl.hidden = !text;
-  }
   function setLevel(value) {
     const level = Math.max(0, Math.min(1, Number(value) || 0));
     widget.style.setProperty('--bvt-level', level.toFixed(3));
@@ -151,7 +144,7 @@
   function listeningUI(on) {
     micBtn.classList.toggle('listening', on);
     widget.classList.toggle('bvt-listening', on);
-    if (!on) { setLevel(0); showPreview(); }
+    if (!on) setLevel(0);
   }
 
   let meterContext, meterStream, meterFrame, meterGeneration = 0;
@@ -435,10 +428,10 @@
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.target === 'tiny-router') {
-      if (msg.type === 'TINY_PREVIEW' && tinyActive) showPreview(msg.text);
-      else if (msg.type === 'TINY_LEVEL' && tinyActive) setLevel(msg.level);
+      if (msg.type === 'TINY_LEVEL' && tinyActive) setLevel(msg.level);
       else if (msg.type === 'TINY_TEXT' && tinyTarget && document.contains(tinyTarget)) {
-        typeInto(tinyTarget, msg.text + ' ');
+        const text = BVTPunctuation.normalize(msg.text, tinyLanguage);
+        if (text) typeInto(tinyTarget, text + ' ');
       } else if (msg.type === 'TINY_ERROR' || msg.type === 'TINY_STOPPED') {
         tinyActive = false; isListening = false;
         listeningUI(false); clearHighlight();
@@ -609,8 +602,8 @@
         throw new Error(result?.error || 'ট্রান্সক্রিপশন হয়নি');
       }
       if (result.text && document.contains(session.target)) {
-        const text = result.text.trim() + ' ';
-        typeInto(session.target, text);
+        const text = BVTPunctuation.normalize(result.text, session.language);
+        if (text) typeInto(session.target, text + ' ');
       }
     } catch (err) {
       console.error('BVT transcription error:', err);
@@ -699,15 +692,14 @@
     const r = new SR();
     r.lang = currentLang;
     r.continuous = true;
-    r.interimResults = true;
+    r.interimResults = false;
 
     r.onresult = (e) => {
-      let interim = '';
-      for (let i = 0; i < e.results.length; i++) {
-        if (!e.results[i].isFinal) interim += e.results[i][0].transcript;
-        else if (i >= e.resultIndex) typeInto(activeInput || findInput(), e.results[i][0].transcript.trim() + ' ');
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) continue;
+        const text = BVTPunctuation.normalize(e.results[i][0].transcript, r.lang);
+        if (text) typeInto(activeInput || findInput(), text + ' ');
       }
-      showPreview(isListening ? interim.trim() : '');
     };
 
     r.onerror = (e) => {
@@ -749,7 +741,7 @@
     if (tinyStarting || tinyActive) return;
     const target = findInput();
     if (!target) { showStatus('আগে text box-এ ক্লিক করুন', 2200); return; }
-    tinyTarget = target; activeInput = target; tinyStarting = true;
+    tinyTarget = target; activeInput = target; tinyStarting = true; tinyLanguage = currentLang;
     highlightInput(target); showStatus('TinyASR চালু হচ্ছে...');
     try {
       const result = await chrome.runtime.sendMessage({
@@ -816,32 +808,15 @@
     else startListening();
   });
 
-  // Hold Ctrl+Space to dictate. Clicking the microphone still toggles listening.
-  let held = false, startingHold = false, releaseDuringStart = false;
+  // Ctrl+Space toggles dictation. Ignore keyboard auto-repeat.
+  let shortcutStarting = false;
   document.addEventListener('keydown', async e => {
     if (!e.ctrlKey || e.code !== 'Space' || e.altKey || e.metaKey) return;
     e.preventDefault();
-    if (e.repeat || held || startingHold) return;
-    if (isListening) return;
-    held = true;
-    startingHold = true; releaseDuringStart = false;
-    try {
-      await startListening();
-      if (releaseDuringStart && isListening) stopListening();
-    } finally { startingHold = false; }
+    if (e.repeat || shortcutStarting) return;
+    if (isListening) { stopListening(); return; }
+    shortcutStarting = true;
+    try { await startListening(); } finally { shortcutStarting = false; }
   });
-  function releaseHold() {
-    if (!held) return;
-    held = false;
-    if (startingHold) releaseDuringStart = true;
-    else if (isListening) stopListening();
-  }
-  document.addEventListener('keyup', e => {
-    if (held && (e.code === 'Space' || e.key === 'Control')) {
-      e.preventDefault(); releaseHold();
-    }
-  });
-  window.addEventListener('blur', releaseHold);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHold(); });
 
 })();
