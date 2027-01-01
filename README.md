@@ -247,3 +247,9 @@ MIT License — free to use, modify, and distribute.
 ---
 
 <p align="center">Made with ❤️ for Bangla speakers everywhere</p>
+
+## GitHub Release
+
+রিলিজের আগে `manifest.json`-এর `version` বাড়ান এবং পরিবর্তনগুলো কমিট করে `main`-এ পুশ করুন। তারপর একই ভার্সনের ট্যাগ পুশ করুন, যেমন `git tag v2.2.0 && git push origin v2.2.0`।
+
+GitHub Actions কনট্রাস্ট পরীক্ষা চালিয়ে extension ZIP তৈরি করে GitHub Release প্রকাশ করবে। ট্যাগের সঙ্গে manifest version না মিললে কাজটি থামবে। স্থানীয়ভাবে ZIP বানাতে `python3 scripts/package.py` চালান। ZIP `dist/` ফোল্ডারে পাওয়া যাবে।

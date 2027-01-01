@@ -1,0 +1,31 @@
+name: Release extension
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test theme contrast
+        run: node tests/theme-contrast.test.cjs
+      - name: Package extension
+        run: python3 scripts/package.py "$GITHUB_REF_NAME"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          zip_file="dist/bangla-voice-extension-${GITHUB_REF_NAME}.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$zip_file" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$zip_file" --verify-tag \
+              --title "Bangla Voice Typing Extension $GITHUB_REF_NAME" --generate-notes
+          fi

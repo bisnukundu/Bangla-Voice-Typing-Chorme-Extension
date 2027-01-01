@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "বাংলা ভয়েস টাইপিং",
-  "version": "2.1.0",
-  "description": "Chrome ও Brave-এ বাংলা/ইংরেজি voice typing — Web Speech, Google Gemini ও Groq",
+  "version": "2.2.0",
+  "description": "বাংলা ও ইংরেজি voice typing, offline TinyASR এবং কাস্টম থিম",
   "permissions": [
     "activeTab",
     "storage",
