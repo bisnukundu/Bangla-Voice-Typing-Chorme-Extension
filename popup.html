@@ -78,7 +78,14 @@
   <div class="donation-title">☕ প্রজেক্টটি ভালো লাগছে?</div>
   <button id="donationToggle" class="donation-link" type="button" aria-expanded="false" aria-controls="donationMethods">ডোনেট করুন</button>
   <div id="donationMethods" hidden>
-    <p class="hint">পেমেন্ট মাধ্যম বেছে নিন</p>
+    <div class="donation-qr">
+      <p class="hint">Bangla QR স্ক্যান করে সমর্থন করুন</p>
+      <a href="assets/donation-bangla-qr.jpg" target="_blank" rel="noopener noreferrer" aria-label="QR কোড বড় করে খুলুন">
+        <img src="assets/donation-bangla-qr.jpg" alt="ডোনেশনের Bangla QR কোড">
+      </a>
+      <a class="qr-open" href="assets/donation-bangla-qr.jpg" target="_blank" rel="noopener noreferrer">QR বড় করে দেখুন ↗</a>
+    </div>
+    <p class="hint">অন্য পেমেন্ট মাধ্যম</p>
     <a id="donationLink" class="donation-method" target="_blank" rel="noopener noreferrer">Buy Me a Coffee ↗</a>
     <button class="donation-method" type="button" data-wallet="bkash">Donate via bKash</button>
     <button class="donation-method" type="button" data-wallet="rocket">Donate via Rocket</button>

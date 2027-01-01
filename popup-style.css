@@ -83,3 +83,10 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .donation-method:not([hidden]) { display: block; }
 .donation-method:hover { border-color: var(--bvt-accent); }
 #walletNumber:not([hidden]) { display: block; text-align: center; user-select: text; }
+
+.donation-qr { margin: 10px 0; text-align: center; }
+.donation-qr img {
+  display: block; width: 100%; height: auto; margin: 7px auto;
+  border-radius: 8px; background: white;
+}
+.qr-open { display: inline-block; font-size: 12px; }
