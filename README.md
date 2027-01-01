@@ -260,11 +260,6 @@ the maintainer sets `DONATION_URL` in `popup.js` to their verified
 `https://buymeacoffee.com/<username>` page. Leave it empty to hide the
 section. Donations open on Buy Me a Coffee in a new tab.
 
-### bKash and Rocket
-
-The donation menu also supports manually copying a public wallet number or
-opening an official payment link. Set `DONATION_WALLETS` in `popup.js` to
-the recipient's approved public number and/or HTTPS payment link for each
-wallet. Empty entries show a setup message. These options do not process
-or verify payments inside the extension. Supporters complete payments in
-the wallet's official app or payment page.
+The donation menu also displays the supplied Bangla QR image. Replace
+`assets/donation-bangla-qr.jpg` to update it. The QR opens at full size in
+a new tab when clicked.
